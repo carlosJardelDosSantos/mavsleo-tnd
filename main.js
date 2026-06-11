@@ -10,8 +10,8 @@ function createWindow() {
     width: 1150,
     height: 850,
     icon: path.path
-      ? path.join(__dirname, "favicon-16x16.png")
-      : path.resolve(__dirname, "favicon-16x16.png"),
+      ? path.join(__dirname, "favicon.ico")
+      : path.resolve(__dirname, "favicon.ico"),
     webPreferences: {
       preload: path.path
         ? path.join(__dirname, "preload.js")

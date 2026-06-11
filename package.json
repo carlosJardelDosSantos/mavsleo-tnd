@@ -32,13 +32,23 @@
       "main.js",
       "preload.js",
       "tnd.html",
-      "package.json"
+      "package.json",
+      "tnd.png",
+      "favicon.ico",
+      "favicon-16x16.png"
     ],
     "win": {
-      "target": ["nsis"]
+      "target": [
+        "nsis"
+      ],
+      "icon": "favicon.ico"
     },
     "linux": {
-      "target": ["deb", "AppImage"]
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "icon": "favicon.ico"
     }
   }
 }
