@@ -1,0 +1,44 @@
+{
+  "name": "mavsleotnd",
+  "version": "2.1.0",
+  "description": "Sistema de Diagnóstico de Rede Avançado.",
+  "main": "main.js",
+  "developer": {
+    "name": "Carlos Santos",
+    "email": "carlostry46@gmail.com"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:win": "electron-builder --windows",
+    "build:linux": "electron-builder --linux"
+  },
+  "keywords": [],
+  "author": "Carlos Santos",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "ping": "^0.4.4",
+    "systeminformation": "^5.23.5"
+  },
+  "devDependencies": {
+    "electron": "^42.4.0",
+    "electron-builder": "^26.15.2"
+  },
+  "build": {
+    "appId": "com.mavsleo.tnd",
+    "productName": "MAVSLEO TND",
+    "files": [
+      "main.js",
+      "preload.js",
+      "tnd.html",
+      "package.json"
+    ],
+    "win": {
+      "target": ["nsis"]
+    },
+    "linux": {
+      "target": ["deb", "AppImage"]
+    }
+  }
+}

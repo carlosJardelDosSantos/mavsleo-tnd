@@ -1,0 +1,1617 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAVSLEO TND — Tech Network Diagnostics</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+    <meta name="msapplication-TileColor" content="#ffffff" />
+    <meta name="theme-color" content="#ffffff" />
+    <style>
+      :root {
+        --bg-void: #050505;
+        --bg-surface: #0d0d0d;
+        --bg-card: #111111;
+        --bg-card-hover: #161616;
+
+        /* Ajuste leve nas bordas para dar mais profundidade */
+        --border-idle: #222222;
+        --border-active: #333333;
+
+        /* 🌟 CORREÇÃO DE CONTRASTE DOS TEXTOS */
+        --text-primary: #ffffff; /* Branco puro para títulos e milissegundos saltarem aos olhos */
+        --text-secondary: #a3a3a3; /* Cinza claro/prata de alto contraste para labels e descrições */
+        --text-muted: #666666; /* O antigo secondary vira o muted (perfeito para versões, IPs e caminhos) */
+
+        /* Cores de efeito e status */
+        --neon: #00ff66;
+        --neon-dim: rgba(0, 255, 102, 0.12);
+        --neon-mid: rgba(0, 255, 102, 0.35);
+        --warn: #ffb800;
+        --warn-dim: rgba(255, 184, 0, 0.12);
+        --crit: #ff3366;
+        --crit-dim: rgba(255, 51, 102, 0.12);
+        --info: #00aaff;
+        --info-dim: rgba(0, 170, 255, 0.1);
+
+        --font:
+          "Consolas", "Monaco", "Lucida Console", "Courier New", monospace;
+        --radius: 4px;
+        --radius-lg: 6px;
+        --scan-duration: 3200ms;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        background: var(--bg-void);
+        color: var(--text-primary);
+        font-family: var(--font);
+        height: 100vh;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      /* ── SCANLINE OVERLAY ── */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 0, 0, 0.08) 2px,
+          rgba(0, 0, 0, 0.08) 4px
+        );
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* ── GRID NOISE BACKGROUND ── */
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0, 255, 102, 0.015) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 255, 102, 0.015) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* ── LAYOUT ── */
+      .shell {
+        position: relative;
+        z-index: 1;
+        height: 100vh;
+        max-width: 100vw;
+        margin: 0 auto;
+        padding: 40px 24px 60px;
+      }
+
+      /* ── HEADER ── */
+      .header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 52px;
+      }
+
+      .brand-main {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .header-brand {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .brand-eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.25em;
+        color: var(--neon);
+        text-transform: uppercase;
+        opacity: 0.7;
+      }
+
+      .brand-icon {
+        width: 48px;
+        filter: brightness(0) saturate(100%) invert(78%) sepia(23%)
+          saturate(2597%) hue-rotate(83deg) brightness(98%) contrast(111%);
+        transition: filter 0.3s;
+      }
+
+      .brand-title {
+        font-size: 22px;
+        font-weight: normal;
+        color: var(--text-primary);
+        letter-spacing: 0.05em;
+      }
+
+      .brand-title span {
+        color: var(--neon);
+        text-shadow:
+          0 0 18px rgba(0, 255, 102, 0.6),
+          0 0 40px rgba(0, 255, 102, 0.2);
+      }
+
+      .brand-sub {
+        font-size: 11px;
+        color: var(--text-secondary);
+        letter-spacing: 0.08em;
+        margin-top: 2px;
+      }
+
+      .header-status {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+      }
+
+      .status-dot-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 10px;
+        color: var(--text-secondary);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition:
+          background 0.4s,
+          box-shadow 0.4s;
+      }
+
+      .status-dot.live {
+        background: var(--neon);
+        box-shadow:
+          0 0 8px var(--neon),
+          0 0 16px rgba(0, 255, 102, 0.4);
+        animation: pulse-dot 2s ease-in-out infinite;
+      }
+
+      @keyframes pulse-dot {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .system-clock {
+        font-size: 10px;
+        color: var(--text-muted);
+        letter-spacing: 0.06em;
+      }
+
+      /* ── PHYSICAL CONNECTION BAR ── */
+      .phy-bar {
+        background: var(--bg-card);
+        border: 1px solid var(--border-idle);
+        border-radius: var(--radius-lg);
+        padding: 16px 24px;
+        margin-bottom: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        transition: border-color 0.3s;
+      }
+
+      .phy-bar:hover {
+        border-color: var(--border-active);
+      }
+
+      .phy-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .phy-label {
+        font-size: 9px;
+        letter-spacing: 0.2em;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+
+      .phy-type {
+        font-size: 20px;
+        color: var(--text-primary);
+        letter-spacing: 0.06em;
+      }
+
+      .phy-type-icon {
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--border-active);
+        border-radius: var(--radius);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .phy-type-icon svg {
+        width: 18px;
+        height: 18px;
+        stroke: var(--text-secondary);
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: stroke 0.3s;
+      }
+
+      .phy-type-icon.active svg {
+        stroke: var(--neon);
+      }
+
+      .phy-divider {
+        width: 1px;
+        height: 32px;
+        background: var(--border-idle);
+      }
+
+      /* ── SIGNAL BARS ── */
+      .signal-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .signal-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 20px;
+      }
+
+      .bar {
+        width: 5px;
+        border-radius: 1px;
+        background: var(--border-active);
+        transition:
+          background 0.5s,
+          box-shadow 0.5s,
+          height 0.4s;
+      }
+
+      .bar:nth-child(1) {
+        height: 5px;
+      }
+      .bar:nth-child(2) {
+        height: 9px;
+      }
+      .bar:nth-child(3) {
+        height: 13px;
+      }
+      .bar:nth-child(4) {
+        height: 17px;
+      }
+      .bar:nth-child(5) {
+        height: 20px;
+      }
+
+      .bar.lit {
+        background: var(--neon);
+        box-shadow: 0 0 6px rgba(0, 255, 102, 0.5);
+      }
+
+      .bar.lit-warn {
+        background: var(--warn);
+        box-shadow: 0 0 6px rgba(255, 184, 0, 0.5);
+      }
+
+      .bar.lit-crit {
+        background: var(--crit);
+        box-shadow: 0 0 6px rgba(255, 51, 102, 0.5);
+      }
+
+      .signal-label {
+        font-size: 9px;
+        color: var(--text-secondary);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .phy-right {
+        text-align: right;
+      }
+
+      .phy-isp {
+        font-size: 11px;
+        color: var(--text-secondary);
+        letter-spacing: 0.06em;
+        margin-bottom: 3px;
+      }
+
+      .phy-ip {
+        font-size: 13px;
+        color: var(--text-primary);
+        letter-spacing: 0.08em;
+      }
+
+      /* ── DIAGNOSTIC GRID ── */
+      .diag-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto;
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+
+      /* ── DIAGNOSTIC CARD ── */
+      .d-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-idle);
+        border-radius: var(--radius-lg);
+        padding: 24px;
+        position: relative;
+        overflow: hidden;
+        cursor: default;
+        transition:
+          border-color 0.4s,
+          background 0.4s;
+      }
+
+      .d-card:hover {
+        border-color: var(--border-active);
+        background: var(--bg-card-hover);
+      }
+
+      /* Scan animation line */
+      .d-card::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -2px;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--neon),
+          transparent
+        );
+        opacity: 0;
+        transform: translateY(0);
+        pointer-events: none;
+        transition: opacity 0.2s;
+      }
+
+      .d-card.scanning::before {
+        opacity: 1;
+        animation: card-scan var(--scan-duration) ease-in-out forwards;
+      }
+
+      @keyframes card-scan {
+        0% {
+          transform: translateY(0);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(200px);
+          opacity: 0;
+        }
+      }
+
+      /* State borders */
+      .d-card.state-ok {
+        border-color: rgba(0, 255, 102, 0.35);
+      }
+      .d-card.state-warn {
+        border-color: rgba(255, 184, 0, 0.35);
+      }
+      .d-card.state-crit {
+        border-color: rgba(255, 51, 102, 0.35);
+      }
+
+      .d-card.state-ok {
+        background: #0d1410;
+      }
+      .d-card.state-warn {
+        background: #141108;
+      }
+      .d-card.state-crit {
+        background: #140a0d;
+      }
+
+      /* Card number */
+      .card-num {
+        font-size: 9px;
+        letter-spacing: 0.3em;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .card-num::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border-idle);
+      }
+
+      /* Indicator circle */
+      .card-indicator {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        display: inline-block;
+        margin-right: 6px;
+        transition:
+          background 0.4s,
+          box-shadow 0.4s;
+        vertical-align: middle;
+      }
+
+      .state-ok .card-indicator {
+        background: var(--neon);
+        box-shadow:
+          0 0 8px var(--neon),
+          0 0 20px rgba(0, 255, 102, 0.4);
+      }
+      .state-warn .card-indicator {
+        background: var(--warn);
+        box-shadow:
+          0 0 8px var(--warn),
+          0 0 20px rgba(255, 184, 0, 0.4);
+      }
+      .state-crit .card-indicator {
+        background: var(--crit);
+        box-shadow:
+          0 0 8px var(--crit),
+          0 0 20px rgba(255, 51, 102, 0.4);
+      }
+
+      /* Card title */
+      .card-title {
+        font-size: 11px;
+        letter-spacing: 0.15em;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        margin-bottom: 16px;
+      }
+
+      /* Metric value */
+      .card-metric {
+        font-size: 38px;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        line-height: 1;
+        margin-bottom: 4px;
+        transition:
+          color 0.4s,
+          text-shadow 0.4s;
+      }
+
+      .card-metric .unit {
+        font-size: 14px;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+        margin-left: 4px;
+      }
+
+      .state-ok .card-metric {
+        color: var(--neon);
+        text-shadow:
+          0 0 20px rgba(0, 255, 102, 0.5),
+          0 0 50px rgba(0, 255, 102, 0.15);
+      }
+      .state-warn .card-metric {
+        color: var(--warn);
+        text-shadow:
+          0 0 20px rgba(255, 184, 0, 0.5),
+          0 0 50px rgba(255, 184, 0, 0.15);
+      }
+      .state-crit .card-metric {
+        color: var(--crit);
+        text-shadow:
+          0 0 20px rgba(255, 51, 102, 0.5),
+          0 0 50px rgba(255, 51, 102, 0.15);
+      }
+
+      /* Human label */
+      .card-human {
+        font-size: 12px;
+        color: var(--text-secondary);
+        line-height: 1.55;
+        margin-top: 14px;
+        border-top: 1px solid var(--border-idle);
+        padding-top: 12px;
+        transition: color 0.4s;
+        min-height: 42px;
+      }
+
+      .card-human .verdict {
+        display: inline;
+      }
+
+      .state-ok .card-human .verdict {
+        color: rgba(0, 255, 102, 0.8);
+      }
+      .state-warn .card-human .verdict {
+        color: rgba(255, 184, 0, 0.8);
+      }
+      .state-crit .card-human .verdict {
+        color: rgba(255, 51, 102, 0.8);
+      }
+
+      /* Sparkline */
+      .card-spark {
+        height: 28px;
+        margin: 10px 0 0;
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        opacity: 0;
+        transition: opacity 0.5s;
+      }
+
+      .d-card.state-ok .card-spark,
+      .d-card.state-warn .card-spark,
+      .d-card.state-crit .card-spark {
+        opacity: 1;
+      }
+
+      .spark-bar {
+        flex: 1;
+        border-radius: 1px;
+        transition: height 0.3s ease;
+      }
+
+      /* Loading skeleton */
+      .skeleton-line {
+        height: 38px;
+        background: linear-gradient(
+          90deg,
+          var(--border-idle) 25%,
+          var(--border-active) 50%,
+          var(--border-idle) 75%
+        );
+        background-size: 200% 100%;
+        border-radius: 2px;
+        animation: skeleton-shimmer 1.2s ease-in-out infinite;
+        display: none;
+      }
+
+      .d-card.scanning .card-metric {
+        display: none;
+      }
+      .d-card.scanning .skeleton-line {
+        display: block;
+      }
+      .d-card.scanning .card-human {
+        color: var(--text-muted);
+      }
+      .d-card.scanning .card-spark {
+        opacity: 0;
+      }
+
+      @keyframes skeleton-shimmer {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+
+      /* ── BOTTOM ROW — Result + Button ── */
+      .bottom-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      /* ── RESULT CARD (full width bottom) ── */
+      .result-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-idle);
+        border-radius: var(--radius-lg);
+        padding: 28px 32px;
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        transition:
+          border-color 0.4s,
+          background 0.4s;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .result-card::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -2px;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--neon),
+          transparent
+        );
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .result-card.scanning::before {
+        opacity: 1;
+        animation: card-scan var(--scan-duration) ease-in-out forwards;
+      }
+
+      .result-card.state-ok {
+        border-color: rgba(0, 255, 102, 0.4);
+        background: #0d1410;
+      }
+      .result-card.state-warn {
+        border-color: rgba(255, 184, 0, 0.4);
+        background: #141108;
+      }
+      .result-card.state-crit {
+        border-color: rgba(255, 51, 102, 0.4);
+        background: #140a0d;
+      }
+
+      .result-main {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .result-eyebrow {
+        font-size: 9px;
+        letter-spacing: 0.25em;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+      }
+
+      .result-score {
+        font-size: 56px;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: var(--text-primary);
+        transition:
+          color 0.4s,
+          text-shadow 0.4s;
+      }
+
+      .result-score .score-unit {
+        font-size: 16px;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+        margin-left: 6px;
+      }
+
+      .result-card.state-ok .result-score {
+        color: var(--neon);
+        text-shadow:
+          0 0 30px rgba(0, 255, 102, 0.6),
+          0 0 60px rgba(0, 255, 102, 0.2);
+      }
+      .result-card.state-warn .result-score {
+        color: var(--warn);
+        text-shadow:
+          0 0 30px rgba(255, 184, 0, 0.6),
+          0 0 60px rgba(255, 184, 0, 0.2);
+      }
+      .result-card.state-crit .result-score {
+        color: var(--crit);
+        text-shadow:
+          0 0 30px rgba(255, 51, 102, 0.6),
+          0 0 60px rgba(255, 51, 102, 0.2);
+      }
+
+      .result-verdict {
+        font-size: 13px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        max-width: 380px;
+      }
+
+      .result-verdict strong {
+        font-weight: normal;
+        letter-spacing: 0.04em;
+      }
+
+      .result-card.state-ok .result-verdict strong {
+        color: var(--neon);
+      }
+      .result-card.state-warn .result-verdict strong {
+        color: var(--warn);
+      }
+      .result-card.state-crit .result-verdict strong {
+        color: var(--crit);
+      }
+
+      .result-divider {
+        width: 1px;
+        align-self: stretch;
+        background: var(--border-idle);
+        flex-shrink: 0;
+      }
+
+      .result-details {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .detail-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .detail-label {
+        font-size: 10px;
+        color: var(--text-secondary);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .detail-val {
+        font-size: 13px;
+        color: var(--text-primary);
+        letter-spacing: 0.05em;
+        text-align: right;
+        transition: color 0.4s;
+      }
+
+      .detail-val.ok {
+        color: var(--neon);
+      }
+      .detail-val.warn {
+        color: var(--warn);
+      }
+      .detail-val.crit {
+        color: var(--crit);
+      }
+
+      .result-skeleton {
+        height: 56px;
+        background: linear-gradient(
+          90deg,
+          var(--border-idle) 25%,
+          var(--border-active) 50%,
+          var(--border-idle) 75%
+        );
+        background-size: 200% 100%;
+        border-radius: 2px;
+        animation: skeleton-shimmer 1.2s ease-in-out infinite;
+        display: none;
+        width: 140px;
+      }
+
+      .result-card.scanning .result-score {
+        display: none;
+      }
+      .result-card.scanning .result-skeleton {
+        display: block;
+      }
+      .result-card.scanning .result-verdict {
+        color: var(--text-muted);
+      }
+      .result-card.scanning .detail-val {
+        color: var(--text-muted);
+      }
+
+      /* ── MASTER BUTTON ── */
+      .btn-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      .btn-master {
+        background: transparent;
+        border: 1px solid var(--neon);
+        color: var(--neon);
+        font-family: var(--font);
+        font-size: 13px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        padding: 0 36px;
+        height: 52px;
+        border-radius: var(--radius);
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        text-shadow: 0 0 12px rgba(0, 255, 102, 0.5);
+        box-shadow:
+          0 0 12px rgba(0, 255, 102, 0.15),
+          inset 0 0 12px rgba(0, 255, 102, 0.04);
+        transition:
+          box-shadow 0.3s,
+          background 0.3s,
+          letter-spacing 0.2s;
+        white-space: nowrap;
+      }
+
+      .btn-master:hover {
+        background: rgba(0, 255, 102, 0.06);
+        box-shadow:
+          0 0 24px rgba(0, 255, 102, 0.3),
+          0 0 48px rgba(0, 255, 102, 0.1),
+          inset 0 0 16px rgba(0, 255, 102, 0.08);
+        letter-spacing: 0.25em;
+      }
+
+      .btn-master:active {
+        transform: scale(0.98);
+      }
+
+      .btn-master:disabled {
+        cursor: not-allowed;
+        opacity: 0.4;
+        animation: btn-scanning-pulse 1.5s ease-in-out infinite;
+      }
+
+      @keyframes btn-scanning-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 12px rgba(0, 255, 102, 0.15);
+        }
+        50% {
+          box-shadow:
+            0 0 32px rgba(0, 255, 102, 0.5),
+            0 0 64px rgba(0, 255, 102, 0.2);
+        }
+      }
+
+      .btn-master::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(0, 255, 102, 0.08) 50%,
+          transparent 100%
+        );
+        transform: translateX(-100%);
+        transition: transform 0.4s ease;
+      }
+
+      .btn-master:hover::before {
+        transform: translateX(100%);
+      }
+
+      .btn-hint {
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+        text-align: center;
+        text-transform: uppercase;
+        transition: color 0.3s;
+      }
+
+      /* ── FOOTER ── */
+      .footer {
+        margin-top: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-idle);
+      }
+
+      .footer-brand {
+        font-size: 10px;
+        color: var(--text-muted);
+        letter-spacing: 0.1em;
+      }
+
+      .footer-brand span {
+        color: var(--text-secondary);
+      }
+
+      .footer-notice {
+        font-size: 9px;
+        color: var(--text-muted);
+        letter-spacing: 0.08em;
+        text-align: right;
+      }
+
+      /* ── TOAST ── */
+      .toast {
+        position: fixed;
+        bottom: 28px;
+        right: 28px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-active);
+        border-radius: var(--radius);
+        padding: 12px 18px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--text-secondary);
+        z-index: 1000;
+        transform: translateY(20px);
+        opacity: 0;
+        transition:
+          transform 0.3s ease,
+          opacity 0.3s ease;
+        pointer-events: none;
+      }
+
+      .toast.show {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      .toast .toast-accent {
+        color: var(--neon);
+        margin-right: 6px;
+      }
+
+      /* ── VELOCÍMETROS (GAUGES) ── */
+      .result-gauges {
+        display: flex;
+        gap: 28px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .gauge-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .gauge-svg-wrap {
+        position: relative;
+        width: 84px;
+        height: 84px;
+      }
+
+      .gauge-svg-wrap svg {
+        width: 100%;
+        height: 100%;
+        /* Rotaciona 135 graus para o arco de 270° ficar perfeitamente centralizado com a abertura para baixo */
+        transform: rotate(135deg);
+      }
+
+      .gauge-track {
+        fill: none;
+        stroke: var(--border-idle);
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-dasharray: 188.5 251.3; /* Define o arco de 270° (3/4 de um círculo de raio 40) */
+      }
+
+      .gauge-progress {
+        fill: none;
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-dasharray: 188.5 251.3;
+        stroke-dashoffset: 188.5; /* Começa totalmente zerado */
+        transition: stroke-dashoffset 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+      }
+
+      /* Cores distintas para download (Neon) e upload (Info/Azul) */
+      #gauge-dl {
+        stroke: var(--neon);
+        filter: drop-shadow(0 0 6px rgba(0, 255, 102, 0.4));
+      }
+      #gauge-ul {
+        stroke: var(--info);
+        filter: drop-shadow(0 0 6px rgba(0, 170, 255, 0.4));
+      }
+
+      .gauge-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        top: -2px; /* Ajuste óptico pelo corte do arco */
+      }
+
+      .gauge-num {
+        font-size: 16px;
+        color: var(--text-primary);
+        font-weight: bold;
+        letter-spacing: -0.02em;
+      }
+
+      .gauge-unit {
+        font-size: 8px;
+        color: var(--text-secondary);
+        letter-spacing: 0.05em;
+      }
+
+      .gauge-label {
+        font-size: 9px;
+        color: var(--text-secondary);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+
+      /* Integração com o Shimmer de Carregamento */
+      .result-card.scanning .gauge-num {
+        opacity: 0;
+      }
+      .result-card.scanning .gauge-progress {
+        stroke-dashoffset: 188.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <!-- HEADER -->
+      <header class="header">
+        <div class="header-brand">
+          <div class="brand-eyebrow">Sistema de Diagnóstico Avançado</div>
+          <div class="brand-main">
+            <img src="tnd.png" alt="Ícone do aplicativo" class="brand-icon" />
+            <h1 class="brand-title">MAVSLEO <span>TND</span></h1>
+          </div>
+          <div class="brand-sub">Tech Network Diagnostics &mdash; v2.1.0</div>
+        </div>
+        <div class="header-status">
+          <div class="status-dot-wrap">
+            <div class="status-dot" id="live-dot"></div>
+            <span id="live-label">AGUARDANDO</span>
+          </div>
+          <div class="system-clock" id="sys-clock">--:--:--</div>
+        </div>
+      </header>
+
+      <!-- PHYSICAL CONNECTION BAR -->
+      <div class="phy-bar" id="phy-bar">
+        <div class="phy-left">
+          <div class="phy-type-icon" id="conn-icon" aria-hidden="true">
+            <svg
+              id="icon-wifi"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M1.2 8.4C4.4 5.2 8.9 3 12 3s7.6 2.2 10.8 5.4" />
+              <path d="M4.4 11.6C6.6 9.4 9.2 8 12 8s5.4 1.4 7.6 3.6" />
+              <path d="M7.8 14.9C9.1 13.6 10.5 13 12 13s2.9.6 4.2 1.9" />
+              <circle cx="12" cy="19" r="1" />
+            </svg>
+            <svg
+              id="icon-cable"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+              style="display: none"
+            >
+              <rect x="2" y="6" width="20" height="12" rx="2" />
+              <path d="M6 10h12M6 14h12" />
+              <path d="M2 12h2M20 12h2" />
+            </svg>
+          </div>
+          <div>
+            <div class="phy-label">Meio Físico</div>
+            <div class="phy-type" id="conn-type">WI-FI</div>
+          </div>
+          <div class="phy-divider"></div>
+          <div>
+            <div class="phy-label">Força do Sinal</div>
+            <div class="signal-wrap">
+              <div
+                class="signal-bars"
+                id="signal-bars"
+                aria-label="Força do sinal: 4 de 5 barras"
+              >
+                <div class="bar" data-idx="0"></div>
+                <div class="bar" data-idx="1"></div>
+                <div class="bar" data-idx="2"></div>
+                <div class="bar" data-idx="3"></div>
+                <div class="bar" data-idx="4"></div>
+              </div>
+              <div class="signal-label" id="signal-label">---</div>
+            </div>
+          </div>
+        </div>
+        <div class="phy-right">
+          <div class="phy-isp" id="isp-name">Provedor: ---</div>
+          <div class="phy-ip" id="ip-display">IP: ---.---.---.---</div>
+        </div>
+      </div>
+
+      <!-- DIAGNOSTIC GRID -->
+      <div
+        class="diag-grid"
+        role="region"
+        aria-label="Diagnóstico de rede por camadas"
+      >
+        <!-- CARD 1: ROTEADOR -->
+        <div
+          class="d-card"
+          id="card-router"
+          role="article"
+          aria-label="Status do Roteador"
+        >
+          <div class="card-num">
+            <span class="card-indicator" id="ind-router"></span>
+            01 / Camada Local
+          </div>
+          <div class="card-title">Status do Roteador</div>
+          <div class="card-metric" id="val-router">
+            --<span class="unit">ms</span>
+          </div>
+          <div class="skeleton-line" aria-hidden="true"></div>
+          <div class="card-spark" id="spark-router" aria-hidden="true"></div>
+          <div class="card-human" id="txt-router">
+            Aguardando varredura. Clique em <em>Iniciar Varredura</em> para
+            diagnosticar sua rede local.
+          </div>
+        </div>
+
+        <!-- CARD 2: PROVEDOR -->
+        <div
+          class="d-card"
+          id="card-isp"
+          role="article"
+          aria-label="Status do Provedor"
+        >
+          <div class="card-num">
+            <span class="card-indicator" id="ind-isp"></span>
+            02 / Camada Provedor
+          </div>
+          <div class="card-title">Status do Provedor (ISP)</div>
+          <div class="card-metric" id="val-isp">
+            --<span class="unit">ms</span>
+          </div>
+          <div class="skeleton-line" aria-hidden="true"></div>
+          <div class="card-spark" id="spark-isp" aria-hidden="true"></div>
+          <div class="card-human" id="txt-isp">
+            Aguardando varredura. Esta camada mede o caminho entre sua casa e a
+            rua digital.
+          </div>
+        </div>
+
+        <!-- CARD 3: SERVIDORES -->
+        <div
+          class="d-card"
+          id="card-servers"
+          role="article"
+          aria-label="Delay de Servidores"
+        >
+          <div class="card-num">
+            <span class="card-indicator" id="ind-servers"></span>
+            03 / Camada Internet
+          </div>
+          <div class="card-title">Delay da Comunidade / CDN</div>
+          <div class="card-metric" id="val-servers">
+            --<span class="unit">ms</span>
+          </div>
+          <div class="skeleton-line" aria-hidden="true"></div>
+          <div class="card-spark" id="spark-servers" aria-hidden="true"></div>
+          <div class="card-human" id="txt-servers">
+            Aguardando varredura. Mede a velocidade de resposta de servidores ao
+            redor do mundo.
+          </div>
+        </div>
+
+        <!-- CARD 4: JITTER -->
+        <div
+          class="d-card"
+          id="card-jitter"
+          role="article"
+          aria-label="Estabilidade da Conexão"
+        >
+          <div class="card-num">
+            <span class="card-indicator" id="ind-jitter"></span>
+            04 / Estabilidade
+          </div>
+          <div class="card-title">Jitter &amp; Variação</div>
+          <div class="card-metric" id="val-jitter">
+            --<span class="unit">ms</span>
+          </div>
+          <div class="skeleton-line" aria-hidden="true"></div>
+          <div class="card-spark" id="spark-jitter" aria-hidden="true"></div>
+          <div class="card-human" id="txt-jitter">
+            Aguardando varredura. Jitter alto causa travamentos mesmo com ping
+            baixo.
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM ROW: RESULT + BUTTON -->
+      <div class="bottom-row">
+        <!-- RESULT CARD -->
+        <div
+          class="result-card"
+          id="result-card"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="result-main">
+            <div class="result-eyebrow">Latência Geral Ajustada</div>
+            <div class="result-score" id="val-result">
+              --<span class="score-unit">ms</span>
+            </div>
+            <div class="result-skeleton" aria-hidden="true"></div>
+          </div>
+
+          <div class="result-divider"></div>
+
+          <div class="result-gauges">
+            <div class="gauge-box">
+              <div class="gauge-svg-wrap">
+                <svg viewBox="0 0 100 100">
+                  <circle class="gauge-track" cx="50" cy="50" r="40"></circle>
+                  <circle
+                    class="gauge-progress"
+                    id="gauge-dl"
+                    cx="50"
+                    cy="50"
+                    r="40"
+                  ></circle>
+                </svg>
+                <div class="gauge-text">
+                  <span class="gauge-num" id="gauge-dl-num">--</span>
+                  <span class="gauge-unit">Mbps</span>
+                </div>
+              </div>
+              <span class="gauge-label">Download</span>
+            </div>
+
+            <div class="gauge-box">
+              <div class="gauge-svg-wrap">
+                <svg viewBox="0 0 100 100">
+                  <circle class="gauge-track" cx="50" cy="50" r="40"></circle>
+                  <circle
+                    class="gauge-progress"
+                    id="gauge-ul"
+                    cx="50"
+                    cy="50"
+                    r="40"
+                  ></circle>
+                </svg>
+                <div class="gauge-text">
+                  <span class="gauge-num" id="gauge-ul-num">--</span>
+                  <span class="gauge-unit">Mbps</span>
+                </div>
+              </div>
+              <span class="gauge-label">Upload</span>
+            </div>
+          </div>
+
+          <div class="result-divider"></div>
+
+          <div class="result-details">
+            <div class="detail-row">
+              <span class="detail-label">Perda de Pacotes</span>
+              <span class="detail-val" id="val-packet-loss">--</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Avaliação Geral</span>
+              <span class="detail-val" id="val-grade">--</span>
+            </div>
+          </div>
+
+          <div class="result-divider"></div>
+          <p class="result-verdict" id="txt-result">
+            Execute a varredura completa para obter o diagnóstico ajustado da
+            sua conexão.
+          </p>
+        </div>
+
+        <!-- MASTER BUTTON -->
+        <div class="btn-wrap">
+          <button
+            class="btn-master"
+            id="btn-scan"
+            onclick="startScan()"
+            aria-label="Iniciar varredura completa de rede"
+          >
+            Iniciar Varredura
+          </button>
+          <div class="btn-hint" id="btn-hint">4 camadas &bull; ~8 segundos</div>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <footer class="footer">
+        <div class="footer-brand">
+          <span>MAVSLEO</span> / TND &mdash; Design sem Fricção
+        </div>
+        <div class="footer-notice">
+          Dados simulados para demonstração &bull; Nenhuma informação é
+          transmitida
+        </div>
+      </footer>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast" role="alert" aria-live="assertive">
+      <span class="toast-accent">▶</span>
+      <span id="toast-msg">Varredura concluída.</span>
+    </div>
+
+    <script>
+      // ── Relógio Nativo
+      const clockEl = document.getElementById("sys-clock");
+      function tick() {
+        const n = new Date();
+        clockEl.textContent = n.toLocaleTimeString("pt-BR", { hour12: false });
+      }
+      tick();
+      setInterval(tick, 1000);
+
+      // ── Toast
+      function showToast(msg, duration = 3000) {
+        const t = document.getElementById("toast");
+        document.getElementById("toast-msg").textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), duration);
+      }
+
+      // ── Renderizador de Barras de Sinal
+      function setSignalBars(count, colorClass) {
+        const bars = document.querySelectorAll(".bar");
+        bars.forEach((b, i) => {
+          b.classList.remove("lit", "lit-warn", "lit-crit");
+          if (i < count) b.classList.add(colorClass);
+        });
+      }
+
+      // ── Renderizador de Gráficos (Sparklines)
+      function renderSparkline(containerId, values, colorClass) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+        if (!values || values.length === 0) return;
+        const max = Math.max(...values);
+        const colorMap = { ok: "#00FF66", warn: "#FFB800", crit: "#FF3366" };
+        const color = colorMap[colorClass] || "#00FF66";
+        values.forEach((v) => {
+          const pct = Math.round((v / (max || 1)) * 100);
+          const bar = document.createElement("div");
+          bar.className = "spark-bar";
+          bar.style.height = Math.max(10, pct) + "%";
+          bar.style.background = color;
+          bar.style.opacity = "0.5";
+          container.appendChild(bar);
+        });
+      }
+
+      function determinarEstado(ms, limites) {
+        if (ms <= limites[0]) return "ok";
+        if (ms <= limites[1]) return "warn";
+        return "crit";
+      }
+
+      // ── GATILHO DE INICIALIZAÇÃO DA VARREDURA REAL
+      let scanning = false;
+
+      function startScan() {
+        if (scanning) return;
+        scanning = true;
+
+        const btn = document.getElementById("btn-scan");
+        const liveDot = document.getElementById("live-dot");
+        const liveLabel = document.getElementById("live-label");
+        const btnHint = document.getElementById("btn-hint");
+
+        btn.disabled = true;
+        btn.textContent = "Varrendo...";
+        btnHint.textContent = "Analisando hardware e pacotes...";
+
+        liveDot.classList.add("live");
+        liveLabel.textContent = "VARRENDO";
+
+        // Coloca os cards em modo carregamento (Skeleton Shimmer)
+        const cards = [
+          "card-router",
+          "card-isp",
+          "card-servers",
+          "card-jitter",
+        ];
+        cards.forEach((id) => {
+          const card = document.getElementById(id);
+          card.classList.remove("state-ok", "state-warn", "state-crit");
+          card.classList.add("scanning");
+        });
+        document
+          .getElementById("result-card")
+          .classList.remove("state-ok", "state-warn", "state-crit");
+        document.getElementById("result-card").classList.add("scanning");
+        document.getElementById("gauge-dl-num").textContent = "--";
+        document.getElementById("gauge-ul-num").textContent = "--";
+
+        // Dispara o evento real para o processo Node do Electron!
+        window.electronAPI.startScan();
+      }
+
+      // ── ESCUTANDO AS RESPOSTAS EM TEMPO REAL DO NODE.JS
+      window.electronAPI.onScanUpdate((data) => {
+        const btnHint = document.getElementById("btn-hint");
+
+        if (data.step === "physical") {
+          document.getElementById("conn-type").textContent = data.tipoConexao;
+          document.getElementById("icon-wifi").style.display =
+            data.tipoConexao === "WI-FI" ? "block" : "none";
+          document.getElementById("icon-cable").style.display =
+            data.tipoConexao === "CABO" ? "block" : "none";
+          document.getElementById("conn-icon").classList.add("active");
+          document.getElementById("isp-name").textContent =
+            "Provedor: " + data.nomeISP;
+          document.getElementById("ip-display").textContent =
+            "IP: " + data.ipPublico;
+          setSignalBars(data.barrasSinal, data.estadoSinal);
+          const sigLabels = ["CRÍTICO", "FRACO", "MÉDIO", "BOM", "EXCELENTE"];
+          document.getElementById("signal-label").textContent =
+            sigLabels[data.barrasSinal - 1];
+        }
+
+        if (data.step === "router") {
+          const estado = determinarEstado(data.media, [1.5, 7]);
+          const texto =
+            estado === "ok"
+              ? `<span class="verdict">Perfeito.</span> Seu roteador respondeu em ${data.media.toFixed(2)}ms estáveis.`
+              : `<span class="verdict">Oscilação detectada.</span> Resposta local em ${data.media.toFixed(2)}ms. Pode indicar Wi-Fi congestionado.`;
+
+          const card = document.getElementById("card-router");
+          card.classList.remove("scanning");
+          card.classList.add("state-" + estado);
+          document.getElementById("val-router").innerHTML =
+            data.media.toFixed(1) + '<span class="unit">ms</span>';
+          document.getElementById("txt-router").innerHTML = texto;
+          renderSparkline("spark-router", data.tempos, estado);
+          btnHint.textContent = "Camada de Gateway checada.";
+        }
+
+        if (data.step === "isp") {
+          const estado = determinarEstado(data.media, [25, 60]);
+          const texto =
+            estado === "ok"
+              ? `<span class="verdict">Provedor estável.</span> Rota limpa até a central da sua operadora.`
+              : `<span class="verdict">Gargalo externo.</span> Resposta de ${data.media.toFixed(1)}ms detectada no salto do ISP.`;
+
+          const card = document.getElementById("card-isp");
+          card.classList.remove("scanning");
+          card.classList.add("state-" + estado);
+          document.getElementById("val-isp").innerHTML =
+            data.media.toFixed(1) + '<span class="unit">ms</span>';
+          document.getElementById("txt-isp").innerHTML = texto;
+          renderSparkline("spark-isp", data.tempos, estado);
+          btnHint.textContent = "Infraestrutura de rota analisada.";
+        }
+
+        if (data.step === "servers") {
+          const estado = determinarEstado(data.media, [45, 110]);
+          const texto = `<span class="verdict">Latência global aferida.</span> Servidores de borda respondendo estavelmente.`;
+
+          const card = document.getElementById("card-servers");
+          card.classList.remove("scanning");
+          card.classList.add("state-" + estado);
+          document.getElementById("val-servers").innerHTML =
+            data.media.toFixed(0) + '<span class="unit">ms</span>';
+          document.getElementById("txt-servers").innerHTML = texto;
+          renderSparkline("spark-servers", data.tempos, estado);
+        }
+      });
+
+      // ── CONCLUSÃO DO DIAGNÓSTICO E CÁLCULO DE JITTER REAL
+      // ── CONCLUSÃO DO DIAGNÓSTICO COM ANIMAÇÃO DOS VELOCÍMETROS
+      window.electronAPI.onScanFinished((finalData) => {
+        const cardJitter = document.getElementById("card-jitter");
+        const resultCard = document.getElementById("result-card");
+
+        // 1. Estabilidade / Jitter
+        const jitterReal = finalData.cdn.jitter;
+        const estadoJitter = determinarEstado(jitterReal, [3, 12]);
+
+        cardJitter.classList.remove("scanning");
+        cardJitter.classList.add("state-" + estadoJitter);
+        document.getElementById("val-jitter").innerHTML =
+          jitterReal.toFixed(1) + '<span class="unit">ms</span>';
+        document.getElementById("txt-jitter").innerHTML =
+          `<span class="verdict">Estabilidade calculada.</span> Variação milimétrica de pacotes em tempo real.`;
+        renderSparkline(
+          "spark-jitter",
+          finalData.cdn.tempos.map((t) => Math.abs(t - finalData.cdn.media)),
+          estadoJitter,
+        );
+
+        // 2. Latência Geral
+        const latenciaGeral = parseFloat(
+          (finalData.router.media + finalData.isp.media + finalData.cdn.media) /
+            3,
+        ).toFixed(1);
+        const estadoGeral = determinarEstado(latenciaGeral, [35, 85]);
+
+        resultCard.classList.remove("scanning");
+        resultCard.classList.add("state-" + estadoGeral);
+        document.getElementById("val-result").innerHTML =
+          latenciaGeral + '<span class="score-unit">ms</span>';
+
+        // 3. ANIMAÇÃO DOS VELOCÍMETROS (DOWNLOAD E UPLOAD)
+        // Extrai apenas os números inteiros das strings (Ex: "285 Mbps" -> 285)
+        const dlVelocidade = parseInt(finalData.download) || 0;
+        const ulVelocidade = parseInt(finalData.upload) || 0;
+
+        document.getElementById("gauge-dl-num").textContent = dlVelocidade;
+        document.getElementById("gauge-ul-num").textContent = ulVelocidade;
+
+        // Define um teto de velocidade para o velocímetro atingir 100% do ponteiro (ex: plano de 500 Mbps)
+        const maxVelocidadePainel = 500;
+
+        // Cálculos do deslocamento do traço do arco (stroke-dashoffset vai de 188.5 até 0)
+        const pctDL = Math.min(dlVelocidade / maxVelocidadePainel, 1);
+        const offsetDL = 188.5 - pctDL * 188.5;
+        document.getElementById("gauge-dl").style.strokeDashoffset = offsetDL;
+
+        const pctUL = Math.min(ulVelocidade / maxVelocidadePainel, 1);
+        const offsetUL = 188.5 - pctUL * 188.5;
+        document.getElementById("gauge-ul").style.strokeDashoffset = offsetUL;
+
+        // 4. Detalhes Adicionais (Tabela Lateral)
+        const pLoss = finalData.cdn.perdaPacotes.toFixed(1) + "%";
+        document.getElementById("val-packet-loss").textContent = pLoss;
+        document.getElementById("val-packet-loss").className =
+          "detail-val " + (finalData.cdn.perdaPacotes > 0 ? "crit" : "ok");
+
+        const notasAvaliacao = {
+          ok: "EXCELENTE",
+          warn: "OSCILANDO",
+          crit: "CRÍTICO",
+        };
+        document.getElementById("val-grade").textContent =
+          notasAvaliacao[estadoGeral];
+        document.getElementById("val-grade").className =
+          "detail-val " + estadoGeral;
+
+        const vereditosfinais = {
+          ok: "Rede em <strong>pleno funcionamento nativo.</strong> Latências ótimas para aplicações de tempo real, streaming e jogos.",
+          warn: "A sua conexão apresenta <strong>pequenas flutuações de rota.</strong> Serviços de voz ou pacotes síncronos podem sofrer micro-atrasos.",
+          crit: "Detectamos uma <strong>anormalidade severa de infraestrutura.</strong> Verifique conexões físicas ou contate seu provedor.",
+        };
+        document.getElementById("txt-result").innerHTML =
+          vereditosfinais[estadoGeral];
+
+        // 5. Finalização de UI do Botão Principal
+        const btn = document.getElementById("btn-scan");
+        document.getElementById("live-dot").classList.remove("live");
+        document.getElementById("live-label").textContent = "CONCLUÍDO";
+        btn.disabled = false;
+        btn.textContent = "Nova Varredura";
+        document.getElementById("btn-hint").textContent =
+          "Varredura baseada em hardware real realizada.";
+        scanning = false;
+
+        showToast("Diagnóstico Concluído com Sucesso.");
+      });
+    </script>
+  </body>
+</html>
