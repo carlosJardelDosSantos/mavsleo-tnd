@@ -3,10 +3,6 @@
   "version": "2.1.0",
   "description": "Sistema de Diagnóstico de Rede Avançado.",
   "main": "main.js",
-  "developer": {
-    "name": "Carlos Santos",
-    "email": "carlostry46@gmail.com"
-  },
   "scripts": {
     "start": "electron .",
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -14,7 +10,7 @@
     "build:linux": "electron-builder --linux"
   },
   "keywords": [],
-  "author": "Carlos Santos",
+  "author": "Carlos Santos <carlostry46@gmail.com> (https://tech.mavsleo.com.br)",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
@@ -35,7 +31,8 @@
       "package.json",
       "tnd.png",
       "favicon.ico",
-      "favicon-16x16.png"
+      "favicon-16x16.png",
+      "tnd2.png"
     ],
     "win": {
       "target": [
@@ -46,9 +43,9 @@
     "linux": {
       "target": [
         "deb",
-        "AppImage"
+        "apk"
       ],
-      "icon": "favicon.ico"
+      "icon": "tnd2.png"
     }
   }
 }
