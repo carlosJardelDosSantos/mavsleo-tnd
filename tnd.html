@@ -228,6 +228,10 @@
         color: var(--muted);
       }
       .phy-right {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 4px 20px;
         min-width: 0;
         overflow-wrap: anywhere;
         text-align: right;
@@ -463,11 +467,14 @@
         display: none;
       }
       .gauge-text {
-        white-space: nowrap;
+        overflow-wrap: anywhere;
       }
       .gauge-num {
         font-size: 19px;
         font-weight: 600;
+      }
+      .gauge-num.unavailable {
+        font-size: 12px;
       }
       .gauge-unit {
         font-size: 11px;
@@ -642,6 +649,7 @@
         }
         .phy-right {
           width: 100%;
+          justify-content: flex-start;
           text-align: left;
         }
         .section-heading {
@@ -772,7 +780,7 @@
           </div>
           <div class="phy-divider"></div>
           <div>
-            <div class="phy-label">Força do Sinal</div>
+            <div class="phy-label" id="signal-heading">Sinal Wi-Fi</div>
             <div class="signal-wrap">
               <div
                 class="signal-bars"
@@ -790,8 +798,8 @@
           </div>
         </div>
         <div class="phy-right">
+          <div class="phy-ip" id="ip-display">IP público: aguardando teste</div>
           <div class="phy-isp" id="isp-name">Provedor: aguardando teste</div>
-          <div class="phy-ip" id="ip-display">IP: não identificado</div>
         </div>
       </div>
 
@@ -812,13 +820,13 @@
             class="d-card"
             id="card-router"
             role="article"
-            aria-label="Status do Roteador"
+            aria-label="Ping ao roteador"
           >
             <div class="card-num">
               <span class="card-indicator" id="ind-router"></span>
               Gateway local
             </div>
-            <div class="card-title">Roteador</div>
+            <div class="card-title">Ping ao roteador</div>
             <div class="card-metric" id="val-router">
               <span class="empty-value">Não medido</span>
             </div>
@@ -835,20 +843,20 @@
             class="d-card"
             id="card-isp"
             role="article"
-            aria-label="Latência para DNS público"
+            aria-label="Ping ao DNS público"
           >
             <div class="card-num">
               <span class="card-indicator" id="ind-isp"></span>
               Rede externa
             </div>
-            <div class="card-title">DNS público</div>
+            <div class="card-title">Ping ao DNS público</div>
             <div class="card-metric" id="val-isp">
               <span class="empty-value">Não medido</span>
             </div>
             <div class="skeleton-line" aria-hidden="true"></div>
             <div class="card-spark" id="spark-isp" aria-hidden="true"></div>
             <div class="card-human" id="txt-isp">
-              Aguardando varredura. Mede a resposta de um servidor DNS público.
+              Aguardando varredura. Mede o RTT ICMP para o DNS público 8.8.8.8.
             </div>
           </div>
 
@@ -857,21 +865,20 @@
             class="d-card"
             id="card-servers"
             role="article"
-            aria-label="Delay de Servidores"
+            aria-label="Ping à Cloudflare"
           >
             <div class="card-num">
               <span class="card-indicator" id="ind-servers"></span>
               Internet / CDN
             </div>
-            <div class="card-title">Servidores / CDN</div>
+            <div class="card-title">Ping à Cloudflare</div>
             <div class="card-metric" id="val-servers">
               <span class="empty-value">Não medido</span>
             </div>
             <div class="skeleton-line" aria-hidden="true"></div>
             <div class="card-spark" id="spark-servers" aria-hidden="true"></div>
             <div class="card-human" id="txt-servers">
-              Aguardando varredura. Mede a velocidade de resposta de servidores
-              ao redor do mundo.
+              Aguardando varredura. Mede o RTT ICMP para 1.1.1.1.
             </div>
           </div>
         </div>
@@ -894,8 +901,7 @@
           <div class="skeleton-line" aria-hidden="true"></div>
           <div class="card-spark" id="spark-jitter" aria-hidden="true"></div>
           <div class="card-human" id="txt-jitter">
-            Aguardando varredura. Jitter alto causa travamentos mesmo com ping
-            baixo.
+            Aguardando varredura. Mede a variação entre respostas ICMP válidas.
           </div>
         </div>
       </div>
@@ -910,7 +916,7 @@
           aria-live="polite"
         >
           <div class="result-main">
-            <div class="result-eyebrow">Latência Geral Ajustada</div>
+            <div class="result-eyebrow">RTT médio · Cloudflare (ICMP)</div>
             <div class="result-score" id="val-result">
               <span class="empty-value">Não medido</span>
             </div>
@@ -965,19 +971,18 @@
 
           <div class="result-details">
             <div class="detail-row">
-              <span class="detail-label">Perda de Pacotes</span>
+              <span class="detail-label">Sem resposta · ICMP</span>
               <span class="detail-val" id="val-packet-loss">Não medida</span>
             </div>
             <div class="detail-row">
-              <span class="detail-label">Avaliação Geral</span>
+              <span class="detail-label">Medições</span>
               <span class="detail-val" id="val-grade">Sem diagnóstico</span>
             </div>
           </div>
 
           <div class="result-divider"></div>
           <p class="result-verdict" id="txt-result">
-            Execute a varredura completa para obter o diagnóstico ajustado da
-            sua conexão.
+            Execute a varredura para coletar medições da conexão.
           </p>
         </div>
 
@@ -1003,7 +1008,7 @@
           <span>MAVSLEO</span> / TND &mdash; Design sem Fricção
         </div>
         <div class="footer-notice">
-          Alguns indicadores de velocidade e sinal são estimados.
+          As medições dependem da resposta dos destinos e serviços.
         </div>
       </footer>
     </div>
@@ -1014,261 +1019,101 @@
       <span id="toast-msg">Varredura concluída.</span>
     </div>
 
+    <script src="diagnostic/summary.js"></script>
     <script>
-      // ── Relógio Nativo
-      const clockEl = document.getElementById("sys-clock");
-      function tick() {
-        const n = new Date();
-        clockEl.textContent = n.toLocaleTimeString("pt-BR", { hour12: false });
-      }
+      const clockEl = document.getElementById('sys-clock');
+      function tick() { clockEl.textContent = new Date().toLocaleTimeString('pt-BR', { hour12: false }); }
       tick();
       setInterval(tick, 1000);
-
-      // ── Toast
-      function showToast(msg, duration = 3000) {
-        const t = document.getElementById("toast");
-        document.getElementById("toast-msg").textContent = msg;
-        t.classList.add("show");
-        setTimeout(() => t.classList.remove("show"), duration);
-      }
-
-      // ── Renderizador de Barras de Sinal
-      function setSignalBars(count, colorClass) {
-        const bars = document.querySelectorAll(".bar");
-        bars.forEach((b, i) => {
-          b.classList.remove("lit", "lit-warn", "lit-crit");
-          if (i < count) b.classList.add(colorClass);
-        });
-      }
-
-      // ── Renderizador de Gráficos (Sparklines)
-      function renderSparkline(containerId, values, colorClass) {
-        const container = document.getElementById(containerId);
-        container.innerHTML = "";
-        if (!values || values.length === 0) return;
-        const max = Math.max(...values);
-        const colorMap = {
-          ok: "var(--success)",
-          warn: "var(--warning)",
-          crit: "var(--danger)",
-        };
-        const color = colorMap[colorClass] || "var(--inactive)";
-        values.forEach((v) => {
-          const pct = Math.round((v / (max || 1)) * 100);
-          const bar = document.createElement("div");
-          bar.className = "spark-bar";
-          bar.style.height = Math.max(10, pct) + "%";
-          bar.style.background = color;
-          container.appendChild(bar);
-        });
-      }
-
-      function determinarEstado(ms, limites) {
-        if (ms <= limites[0]) return "ok";
-        if (ms <= limites[1]) return "warn";
-        return "crit";
-      }
-
-      // ── GATILHO DE INICIALIZAÇÃO DA VARREDURA REAL
       let scanning = false;
-
+      const el = id => document.getElementById(id);
+      const number = (value, digits = 1) => Number.isFinite(value) ? value.toFixed(digits) : null;
+      const statusText = status => ({ no_response: 'Sem resposta', unavailable: 'Indisponível', error: 'Falha na medição', partial: 'Medição parcial', ok: 'Medido' }[status] || 'Indisponível');
+      function showToast(message) { el('toast-msg').textContent = message; el('toast').classList.add('show'); setTimeout(() => el('toast').classList.remove('show'), 3000); }
+      function metricValue(id, value, unit, status) {
+        const target = el(id); target.textContent = '';
+        if (!Number.isFinite(value)) { const span = document.createElement('span'); span.className = 'empty-value'; span.textContent = statusText(status); target.appendChild(span); return; }
+        target.append(document.createTextNode(number(value)));
+        const span = document.createElement('span'); span.className = id === 'val-result' ? 'score-unit' : 'unit'; span.textContent = unit; target.appendChild(span);
+      }
+      function renderSparkline(containerId, values) {
+        const container = el(containerId); container.textContent = '';
+        const valid = values.filter(Number.isFinite); if (!valid.length) return;
+        const max = Math.max(...valid);
+        valid.forEach(value => { const bar = document.createElement('div'); bar.className = 'spark-bar'; bar.style.height = (max > 0 ? value / max * 100 : 0) + '%'; bar.style.background = 'var(--metric)'; container.appendChild(bar); });
+      }
       function startScan() {
         if (scanning) return;
-        scanning = true;
-
-        const btn = document.getElementById("btn-scan");
-        const liveDot = document.getElementById("live-dot");
-        const liveLabel = document.getElementById("live-label");
-        const btnHint = document.getElementById("btn-hint");
-
-        btn.disabled = true;
-        btn.textContent = "Varrendo...";
-        btnHint.textContent = "Analisando hardware e pacotes...";
-
-        liveDot.classList.add("live");
-        liveLabel.textContent = "VARRENDO";
-
-        // Coloca os cards em modo carregamento (Skeleton Shimmer)
-        const cards = [
-          "card-router",
-          "card-isp",
-          "card-servers",
-          "card-jitter",
-        ];
-        cards.forEach((id) => {
-          const card = document.getElementById(id);
-          card.classList.remove("state-ok", "state-warn", "state-crit");
-          card.classList.add("scanning");
-        });
-        document
-          .getElementById("result-card")
-          .classList.remove("state-ok", "state-warn", "state-crit");
-        document.getElementById("result-card").classList.add("scanning");
-        document.getElementById("gauge-dl-num").textContent = "--";
-        document.getElementById("gauge-ul-num").textContent = "--";
-
-        // Dispara o evento real para o processo Node do Electron!
+        scanning = true; el('btn-scan').disabled = true; el('btn-scan').textContent = 'Varrendo...'; el('btn-hint').textContent = 'Coletando medições de rede...';
+        el('live-dot').classList.add('live'); el('live-label').textContent = 'VARRENDO';
+        for (const id of ['card-router', 'card-isp', 'card-servers', 'card-jitter', 'result-card']) { const card = el(id); card.classList.remove('state-ok', 'state-warn', 'state-crit'); card.classList.add('scanning'); }
+        for (const id of ['router', 'isp', 'servers', 'jitter']) { el('txt-' + id).textContent = 'Aguardando medição.'; el('spark-' + id).textContent = ''; }
+        for (const id of ['val-router', 'val-isp', 'val-servers', 'val-jitter', 'val-result']) metricValue(id, null, 'ms', 'unavailable');
+        el('conn-type').textContent = 'Aguardando teste'; el('isp-name').textContent = 'Provedor: aguardando teste'; el('ip-display').textContent = 'IP público: aguardando teste';
+        el('signal-heading').textContent = 'Sinal Wi-Fi'; el('signal-label').textContent = 'Aguardando teste';
+        el('icon-wifi').style.display = 'none'; el('icon-cable').style.display = 'none';
+        el('gauge-dl-num').textContent = 'Aguardando'; el('gauge-ul-num').textContent = 'Aguardando';
+        el('val-packet-loss').textContent = 'Aguardando'; el('val-packet-loss').className = 'detail-val';
+        el('val-grade').textContent = 'Aguardando'; el('val-grade').className = 'detail-val';
+        el('txt-result').textContent = 'Aguardando medições de DNS, HTTPS e ICMP.';
         window.electronAPI.startScan();
       }
-
-      // ── ESCUTANDO AS RESPOSTAS EM TEMPO REAL DO NODE.JS
-      window.electronAPI.onScanUpdate((data) => {
-        const btnHint = document.getElementById("btn-hint");
-
-        if (data.step === "physical") {
-          document.getElementById("conn-type").textContent = data.tipoConexao;
-          document.getElementById("icon-wifi").style.display =
-            data.tipoConexao === "WI-FI" ? "block" : "none";
-          document.getElementById("icon-cable").style.display =
-            data.tipoConexao === "CABO" ? "block" : "none";
-          document.getElementById("conn-icon").classList.add("active");
-          document.getElementById("isp-name").textContent =
-            "Provedor: " + data.nomeISP;
-          document.getElementById("ip-display").textContent =
-            "IP: " + data.ipPublico;
-          setSignalBars(data.barrasSinal, data.estadoSinal);
-          const sigLabels = ["CRÍTICO", "FRACO", "MÉDIO", "BOM", "EXCELENTE"];
-          document.getElementById("signal-label").textContent =
-            sigLabels[data.barrasSinal - 1];
-        }
-
-        if (data.step === "router") {
-          const estado = determinarEstado(data.media, [1.5, 7]);
-          const texto =
-            estado === "ok"
-              ? `<span class="verdict">Perfeito.</span> Seu roteador respondeu em ${data.media.toFixed(2)}ms estáveis.`
-              : `<span class="verdict">Oscilação detectada.</span> Resposta local em ${data.media.toFixed(2)}ms. Pode indicar Wi-Fi congestionado.`;
-
-          const card = document.getElementById("card-router");
-          card.classList.remove("scanning");
-          card.classList.add("state-" + estado);
-          document.getElementById("val-router").innerHTML =
-            data.media.toFixed(1) + '<span class="unit">ms</span>';
-          document.getElementById("txt-router").innerHTML = texto;
-          renderSparkline("spark-router", data.tempos, estado);
-          btnHint.textContent = "Camada de Gateway checada.";
-        }
-
-        if (data.step === "isp") {
-          const estado = determinarEstado(data.media, [25, 60]);
-          const texto =
-            estado === "ok"
-              ? `<span class="verdict">Resposta estável.</span> DNS público respondeu em ${data.media.toFixed(1)}ms.`
-              : `<span class="verdict">Latência elevada.</span> Resposta de ${data.media.toFixed(1)}ms no DNS público.`;
-
-          const card = document.getElementById("card-isp");
-          card.classList.remove("scanning");
-          card.classList.add("state-" + estado);
-          document.getElementById("val-isp").innerHTML =
-            data.media.toFixed(1) + '<span class="unit">ms</span>';
-          document.getElementById("txt-isp").innerHTML = texto;
-          renderSparkline("spark-isp", data.tempos, estado);
-          btnHint.textContent = "Infraestrutura de rota analisada.";
-        }
-
-        if (data.step === "servers") {
-          const estado = determinarEstado(data.media, [45, 110]);
-          const texto = `<span class="verdict">Latência global aferida.</span> Servidores de borda respondendo estavelmente.`;
-
-          const card = document.getElementById("card-servers");
-          card.classList.remove("scanning");
-          card.classList.add("state-" + estado);
-          document.getElementById("val-servers").innerHTML =
-            data.media.toFixed(0) + '<span class="unit">ms</span>';
-          document.getElementById("txt-servers").innerHTML = texto;
-          renderSparkline("spark-servers", data.tempos, estado);
-        }
+      function updatePhysical(data) {
+        const iface = data.interface;
+        el('conn-type').textContent = iface ? (iface.type === 'wifi' ? 'WI-FI' : iface.type === 'ethernet' ? 'ETHERNET' : 'OUTRA') : 'Indisponível';
+        el('icon-wifi').style.display = iface?.type === 'wifi' ? 'block' : 'none';
+        el('icon-cable').style.display = iface?.type === 'ethernet' ? 'block' : 'none';
+        const m = iface?.type === 'ethernet' ? data.linkSpeed : data.signal;
+        el('signal-heading').textContent = iface?.type === 'ethernet' ? 'Velocidade do link' : 'Sinal Wi-Fi';
+        el('signal-label').textContent = Number.isFinite(m?.value) ? `${number(m.value, 0)} ${m.unit}` : 'Indisponível';
+        el('signal-bars').style.display = 'none';
+        for (const bar of document.querySelectorAll('.signal-bars .bar')) bar.classList.remove('lit', 'lit-warn', 'lit-crit');
+      }
+      function updatePublicNetwork(data = {}) {
+        el('ip-display').textContent = `IP público: ${data.ip || 'Indisponível'}`;
+        el('isp-name').textContent = `Provedor: ${data.provider || 'Indisponível'}`;
+      }
+      function updatePing(name, data) {
+        const ids = { router: ['router', 'Roteador'], dnsIcmp: ['isp', 'DNS público'], cdnIcmp: ['servers', 'Cloudflare'] };
+        const [id, label] = ids[name]; const card = el('card-' + id); card.classList.remove('scanning');
+        metricValue('val-' + id, data.value, 'ms', data.status);
+        const stats = data.statistics; const count = stats?.validCount ?? 0;
+        el('txt-' + id).textContent = Number.isFinite(data.value) ? `${label}: RTT médio ICMP; ${count} de ${stats.attemptedCount} amostras com tempo válido.` : `${label}: ${statusText(data.status).toLowerCase()}.`;
+        renderSparkline('spark-' + id, (data.observations || []).filter(x => x.status === 'ok').map(x => x.value));
+        el('btn-hint').textContent = 'Coletando medições de rede...';
+      }
+      window.electronAPI.onScanUpdate(({ step, data }) => {
+        if (step === 'physical') updatePhysical(data);
+        if (step === 'publicNetwork') updatePublicNetwork(data);
+        if (['router', 'dnsIcmp', 'cdnIcmp'].includes(step)) updatePing(step, data);
       });
-
-      // ── CONCLUSÃO DO DIAGNÓSTICO E CÁLCULO DE JITTER REAL
-      // ── CONCLUSÃO DO DIAGNÓSTICO COM ANIMAÇÃO DOS VELOCÍMETROS
-      window.electronAPI.onScanFinished((finalData) => {
-        const cardJitter = document.getElementById("card-jitter");
-        const resultCard = document.getElementById("result-card");
-
-        // 1. Estabilidade / Jitter
-        const jitterReal = finalData.cdn.jitter;
-        const estadoJitter = determinarEstado(jitterReal, [3, 12]);
-
-        cardJitter.classList.remove("scanning");
-        cardJitter.classList.add("state-" + estadoJitter);
-        document.getElementById("val-jitter").innerHTML =
-          jitterReal.toFixed(1) + '<span class="unit">ms</span>';
-        document.getElementById("txt-jitter").innerHTML =
-          `<span class="verdict">Estabilidade calculada.</span> Variação milimétrica de pacotes em tempo real.`;
-        renderSparkline(
-          "spark-jitter",
-          finalData.cdn.tempos.map((t) => Math.abs(t - finalData.cdn.media)),
-          estadoJitter,
-        );
-
-        // 2. Latência Geral
-        const latenciaGeral = parseFloat(
-          (finalData.router.media + finalData.isp.media + finalData.cdn.media) /
-            3,
-        ).toFixed(1);
-        const estadoGeral = determinarEstado(latenciaGeral, [35, 85]);
-
-        resultCard.classList.remove("scanning");
-        resultCard.classList.add("state-" + estadoGeral);
-        document.getElementById("val-result").innerHTML =
-          latenciaGeral + '<span class="score-unit">ms</span>';
-
-        // 3. ANIMAÇÃO DOS VELOCÍMETROS (DOWNLOAD E UPLOAD)
-        // Extrai apenas os números inteiros das strings (Ex: "285 Mbps" -> 285)
-        const dlVelocidade = parseInt(finalData.download) || 0;
-        const ulVelocidade = parseInt(finalData.upload) || 0;
-
-        document.getElementById("gauge-dl-num").textContent = dlVelocidade;
-        document.getElementById("gauge-ul-num").textContent = ulVelocidade;
-
-        // Define um teto de velocidade para o velocímetro atingir 100% do ponteiro (ex: plano de 500 Mbps)
-        const maxVelocidadePainel = 500;
-
-        // Cálculos do deslocamento do traço do arco (stroke-dashoffset vai de 188.5 até 0)
-        const pctDL = Math.min(dlVelocidade / maxVelocidadePainel, 1);
-        const offsetDL = 188.5 - pctDL * 188.5;
-        document.getElementById("gauge-dl").style.strokeDashoffset = offsetDL;
-
-        const pctUL = Math.min(ulVelocidade / maxVelocidadePainel, 1);
-        const offsetUL = 188.5 - pctUL * 188.5;
-        document.getElementById("gauge-ul").style.strokeDashoffset = offsetUL;
-
-        // 4. Detalhes Adicionais (Tabela Lateral)
-        const pLoss = finalData.cdn.perdaPacotes.toFixed(1) + "%";
-        document.getElementById("val-packet-loss").textContent = pLoss;
-        document.getElementById("val-packet-loss").className =
-          "detail-val " + (finalData.cdn.perdaPacotes > 0 ? "crit" : "ok");
-
-        const notasAvaliacao = {
-          ok: "EXCELENTE",
-          warn: "OSCILANDO",
-          crit: "CRÍTICO",
-        };
-        document.getElementById("val-grade").textContent =
-          notasAvaliacao[estadoGeral];
-        document.getElementById("val-grade").className =
-          "detail-val " + estadoGeral;
-
-        const vereditosfinais = {
-          ok: "Rede em <strong>pleno funcionamento nativo.</strong> Latências ótimas para aplicações de tempo real, streaming e jogos.",
-          warn: "A sua conexão apresenta <strong>pequenas flutuações de rota.</strong> Serviços de voz ou pacotes síncronos podem sofrer micro-atrasos.",
-          crit: "Detectamos uma <strong>anormalidade severa de infraestrutura.</strong> Verifique conexões físicas ou contate seu provedor.",
-        };
-        document.getElementById("txt-result").innerHTML =
-          vereditosfinais[estadoGeral];
-
-        // 5. Finalização de UI do Botão Principal
-        const btn = document.getElementById("btn-scan");
-        document.getElementById("live-dot").classList.remove("live");
-        document.getElementById("live-label").textContent = "CONCLUÍDO";
-        btn.disabled = false;
-        btn.textContent = "Nova Varredura";
-        document.getElementById("btn-hint").textContent =
-          "Varredura baseada em hardware real realizada.";
-        scanning = false;
-
-        showToast("Diagnóstico Concluído com Sucesso.");
+      window.electronAPI.onScanFinished(result => {
+        updatePhysical(result.physical || {});
+        updatePublicNetwork(result.publicNetwork);
+        for (const key of ['router', 'dnsIcmp', 'cdnIcmp']) updatePing(key, result[key] || { value: null, status: 'unavailable' });
+        const cdn = result.cdnIcmp || {}; const stats = cdn.statistics || {};
+        const jitter = stats.jitter; const jitterStatus = Number.isFinite(jitter) ? 'ok' : cdn.status;
+        el('card-jitter').classList.remove('scanning'); metricValue('val-jitter', jitter, 'ms', jitterStatus);
+        el('txt-jitter').textContent = Number.isFinite(jitter) ? 'Variação média entre RTTs ICMP válidos consecutivos para 1.1.1.1.' : 'Jitter indisponível: são necessários pelo menos dois RTTs válidos.';
+        const valid = (cdn.observations || []).filter(x => x.status === 'ok').map(x => x.value);
+        renderSparkline('spark-jitter', valid.slice(1).map((value, index) => Math.abs(value - valid[index])));
+        el('result-card').classList.remove('scanning'); metricValue('val-result', cdn.value, 'ms', cdn.status);
+        for (const [id, measurement] of [['gauge-dl-num', result.download], ['gauge-ul-num', result.upload]]) {
+          const available = Number.isFinite(measurement?.value);
+          el(id).textContent = available ? number(measurement.value) : statusText(measurement?.status);
+          el(id).classList.toggle('unavailable', !available);
+          el(id).nextElementSibling.hidden = !available;
+        }
+        el('val-packet-loss').textContent = Number.isFinite(stats.lossPercent) ? number(stats.lossPercent) + '%' : statusText(cdn.status);
+        el('val-packet-loss').className = 'detail-val';
+        const summary = diagnosticSummary.summarizeMeasurements(result);
+        el('val-grade').textContent = summary.status;
+        el('val-grade').className = 'detail-val';
+        const dns = result.dns; const https = result.https;
+        const missing = summary.status === 'Parcial' ? ` Não disponível: ${summary.missing.join(', ')}.` : '';
+        el('txt-result').textContent = `Consulta DNS (cloudflare.com): ${Number.isFinite(dns?.value) ? number(dns.value) + ' ms' : statusText(dns?.status)}. Requisição HTTPS (speed.cloudflare.com): ${Number.isFinite(https?.value) ? number(https.value) + ' ms' : statusText(https?.status)}.${missing}`;
+        el('btn-scan').disabled = false; el('btn-scan').textContent = 'Nova Varredura'; el('live-dot').classList.remove('live'); el('live-label').textContent = 'CONCLUÍDO'; el('btn-hint').textContent = 'Medições concluídas; confira disponibilidades.'; scanning = false;
+        showToast(result.error ? 'Varredura encerrada com falha.' : 'Varredura encerrada.');
       });
     </script>
   </body>

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/diagnostic.test.js test/renderer.test.js",
     "build:win": "electron-builder --windows",
     "build:linux": "electron-builder --linux"
   },
@@ -30,6 +30,7 @@
     "productName": "MAVSLEO TND",
     "files": [
       "main.js",
+      "diagnostic/**/*.js",
       "preload.js",
       "tnd.html",
       "package.json",
@@ -48,7 +49,8 @@
         "deb",
         "AppImage"
       ],
-      "icon": "favicon.ico"
+      "icon": "tnd2.png",
+      "maintainer": "Carlos Santos <contato@mavsleo.com.br>"
     }
   }
 }

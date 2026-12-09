@@ -1,90 +1,51 @@
-# 🌐 MAVSLEO TND — Tech Network Diagnostics (v2.1.0)
+# MAVSLEO TND — Tech Network Diagnostics
 
-> **Design sem Fricção.** Um diagnosticador de rede residencial em tempo real com uma interface imersiva de alta tecnologia, construído em **Electron** e **Node.js**.
+Aplicativo Electron para medições pontuais de rede, com interface escura e responsiva. O TND apresenta os resultados disponíveis sem atribuir automaticamente uma causa à falha.
 
-O **MAVSLEO TND** foi desenvolvido para transformar o diagnóstico de rede padrão em uma experiência visual intuitiva. Diferente de ferramentas web convencionais, o aplicativo roda nativamente no sistema operacional, disparando requisições assíncronas em sequência pelas camadas físicas e lógicas da sua conexão para entregar dados estatísticos 100% reais de hardware.
+## Medições
 
----
+- **Ping ao roteador:** RTT ICMP para o gateway da rota IPv4 padrão.
+- **Ping ao DNS público:** RTT ICMP para `8.8.8.8`; é distinto de uma consulta de resolução DNS.
+- **Ping à Cloudflare:** RTT ICMP para `1.1.1.1`. O jitter é a média das diferenças entre RTTs válidos consecutivos; a porcentagem de sondagens sem resposta refere-se a esse destino.
+- **Consulta DNS:** tempo de resolução A de `cloudflare.com` pelo resolvedor configurado no sistema.
+- **Requisição HTTPS:** tempo do pedido até o fim da resposta de `speed.cloudflare.com`, incluindo eventuais custos de DNS, conexão, TLS e servidor.
+- **Download e upload:** transferências independentes de até 5 MB cada para os endpoints de medição da Cloudflare. A duração inclui conexão e resposta; resultados não representam necessariamente a capacidade máxima contratada. Uma recusa do serviço é exibida como indisponibilidade ou falha.
+- **Interface ativa:** selecionada pela rota IPv4 padrão. No Linux, sinal Wi-Fi é lido em dBm por `iw` ou `iwconfig`; no Windows, qualidade percentual via sistema. Para Ethernet, mostra a velocidade de link reportada pelo sistema. Sem leitura confiável, mostra “Indisponível”.
+- **IP público e provedor:** a cada varredura, uma consulta HTTPS a `ipwho.is` retorna o endereço de saída e a operadora associada, quando disponível. O serviço recebe o IP de origem da conexão; uma VPN ou proxy pode alterar o endereço e a operadora apresentados. Se a consulta falhar, os campos ficam indisponíveis.
 
-## 🚀 Funcionalidades Específicas
+Cada destino ICMP recebe 20 sondagens, com concorrência e tempo limitados. O motor calcula mínimo, máximo, média, mediana, percentil 95, jitter e porcentagem de sondagens sem resposta. Falhas de execução são distintas de zero medido e não entram no denominador de sondagens observáveis.
 
-* **Análise de Rede em 4 Camadas Dinâmicas:**
-  * **01 / Camada Local:** Mede o tempo de resposta real (Ping) até o seu gateway padrão (roteador).
-  * **02 / Camada Provedor:** Analisa a latência direta até o backbone da sua operadora (ISP).
-  * **03 / Camada Internet:** Mede a comunicação global e o delay de borda utilizando infraestruturas CDN (Cloudflare).
-  * **04 / Estabilidade (Jitter):** Calcula a variação milimétrica e a consistência estatística na entrega de pacotes.
-* **Velocímetros em Arco (Gauges):** Visualização fluida das taxas de Download e Upload calculadas através de vazão nativa em gráficos vetoriais (SVG).
-* **Gráficos Sparkline:** Linhas de tendência de pacotes renderizadas dinamicamente dentro de cada card de diagnóstico.
-* **Geolocalização de Rede Segura:** Reconhecimento automático do IP público e identificação limpa do nome do seu provedor (ISP) com sistema de redundância integrada (API Fallback).
-* **Interface Imersiva Frameless:** Janela customizada sem barras de menus convencionais para priorizar a estética *cyberpunk/sci-fi*.
+O resumo informa **Completa** quando todas as medições aplicáveis têm resultado, **Parcial** quando apenas algumas têm resultado, com uma lista do que faltou, ou **Nenhuma medição disponível**. A interface do sistema não é, por si só, uma medição numérica; sinal Wi-Fi ou velocidade Ethernet entram no resumo quando o tipo de interface é conhecido. Zero é um resultado válido.
 
----
+## Requisitos e execução
 
-## 🛠️ Tecnologias Utilizadas
+São necessários Node.js e as dependências do projeto. No Linux, `ip` e `ping` devem estar disponíveis; para RSSI Wi-Fi, instale `iw` ou `iwconfig`. Permissões, bloqueios de ICMP, proxies e acesso aos serviços externos podem afetar as medições. A rota utilizada é IPv4.
 
-* [Electron](https://www.electronjs.org/) — Framework multiplataforma
-* [Node.js](https://nodejs.org/) — Ambiente de execução backend
-* [Systeminformation](https://systeminformation.io/) — Coleta de dados de hardware e placas de rede
-* [Ping (Node Package)](https://github.com/danielgindi/node-ping) — Ferramenta nativa de probing de pacotes ICMP
-* HTML5 / CSS3 (Variáveis CSS customizadas & Animações Shimmer) / JavaScript Vanilla (IPC)
+```sh
+npm install
+npm start
+```
 
----
+Para executar os testes automatizados:
 
-## 📁 Estrutura do Projeto
+```sh
+npm test
+```
 
-* ├── main.js          # Processo Principal (Backend Node.js, controle de janelas e pings)
-* ├── preload.js       # Context Isolation (Ponte segura de mensageria IPC)
-* ├── tnd.html         # Processo de Renderização (Interface, CSS e animações dos velocímetros)
-* ├── package.json     # Manifest do projeto e gerenciamento de dependências
-* ├── tnd.png          # Logo e ícone do aplicativo para Linux
-* └── favicon.ico      # Ícone compilado para Windows
+Para empacotar no sistema de destino:
 
----
-
-## 💻 Instalação e Execução Local
-
-### Pré-requisitos
-Certifique-se de ter o [Node.js](https://nodejs.org/) instalado em sua máquina.
-
-1. Clone o repositório para sua máquina local:
-   git clone https://github.com/SEU_USUARIO/mavsleo-tnd.git
-
-2. Acesse a pasta do projeto:
-   cd mavsleo-tnd
-
-3. Instale as dependências necessárias:
-   npm install
-
-4. Execute o aplicativo em modo de desenvolvimento:
-   npm start
-
----
-
-## 📦 Como Gerar os Instaladores (Produção)
-
-O projeto utiliza o `electron-builder` para gerar pacotes independentes, dispensando a necessidade de o usuário final ter o Node.js instalado.
-
-Recomenda-se gerar os pacotes a partir do seu respectivo sistema operacional alvo.
-
-### Gerar instalador para Windows (`.exe`):
-No ambiente Windows, execute:
-npm run build:win
-
-### Gerar pacotes para Linux (Mint, Ubuntu, Debian):
-No ambiente Linux, execute:
+```sh
 npm run build:linux
+npm run build:win
+```
 
----
+## Estrutura
 
-## 🔒 Segurança e Isolamento
+- `main.js` e `preload.js`: janela Electron e comunicação IPC com isolamento de contexto.
+- `diagnostic/engine.js`: coleta, tempos, estatísticas e estados das medições.
+- `diagnostic/summary.js`: classificação das medições disponíveis.
+- `tnd.html`: apresentação e controles.
+- `test/`: testes automatizados de cálculos, falhas e ciclos de apresentação.
+- `.design/diagnostic-accuracy/IMPLEMENTATION.md`: metodologia, validações e limitações.
 
-O projeto adota rigorosamente as melhores práticas de segurança exigidas pela arquitetura moderna do Electron:
-* **Context Isolation Ativado:** O código da interface gráfica não possui acesso direto aos recursos do sistema operacional.
-* **Node Integration Desativado:** Scripts externos ou injeções de código não conseguem executar rotinas no terminal da máquina.
-* **Tratamento de Dados:** Dados recebidos de servidores web de terceiros (como IP e ISP) são renderizados via `textContent`, anulando riscos de ataques XSS (Cross-Site Scripting).
-
----
-
-## 📝 Licença
-
-Desenvolvido por **MAVSLEO**. Sinta-se livre para clonar, estudar e sugerir melhorias abrindo uma *Pull Request* ou *Issue*.
+O motor foi executado em Linux, e o ciclo conectado → desconectado → reconectado foi validado manualmente pelo usuário no Electron em Linux. A validação manual no Windows e o teste físico com roteador acessível e internet indisponível permanecem pendentes. A disponibilidade futura dos endpoints da Cloudflare não é garantida.
