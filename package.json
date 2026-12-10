@@ -51,14 +51,16 @@
       "publisherDisplayName": "MAVSLEO",
       "displayName": "MAVSLEO TND",
       "applicationId": "MavsleoTnd",
-      "languages": ["pt-BR"]
+      "languages": [
+        "pt-BR"
+      ]
     },
     "linux": {
       "target": [
         "deb",
         "AppImage"
       ],
-      "icon": "tnd2.png",
+      "icon": "build/icons/",
       "maintainer": "Carlos Santos <contato@mavsleo.com.br>"
     }
   }
