@@ -193,6 +193,36 @@ test('Windows preserva interfaces virtuais e mantém Wi-Fi quando faltam detalhe
   assert.equal(noLibraryData.signal.value, null);
 });
 
+test('Windows lê o sinal localizado apenas da interface da rota', async () => {
+  const { windowsWifiQuality, physical } = require('../diagnostic/engine');
+  const output = `Há 2 interfaces no sistema:\r\n\r\n    Nome : Outra rede\r\n    Sinal : 15%\r\n\r\n    Nome : Wi-Fi\r\n    Descrição : Intel(R) Wi-Fi 6E AX211 160MHz\r\n    Estado : Conectado\r\n    AP BSSID : 00:00:00:00:00:00\r\n    Sinal : 99%\r\n    Rssi : -31\r\n`;
+  const command = async (file, args) => {
+    assert.equal(file, 'powershell.exe');
+    assert.match(args[3], /netsh wlan show interfaces/);
+    return output;
+  };
+  assert.equal(await windowsWifiQuality('Wi-Fi', command), 99);
+  assert.equal(await windowsWifiQuality('Outra rede', command), 15);
+  assert.equal(await windowsWifiQuality('ausente', command), null);
+  assert.equal(await windowsWifiQuality('Renomeada', async () => 'Name : Renomeada\nSignal : 0%'), 0);
+  assert.equal(await windowsWifiQuality('Wi-Fi', async () => 'Nome : Wi-Fi\nSinal : 101%'), null);
+  const base = {
+    platform: 'win32',
+    defaultRoute: async () => ({ interfaceName: 'Wi-Fi', adapter: { name: 'Wi-Fi', mediaType: 'Native 802.11' } }),
+    osNetworkInterfaces: () => ({}), networkInterfaces: async () => [{ iface: 'Wi-Fi', type: 'wireless' }],
+    wifiConnections: async () => [{ iface: 'Wi-Fi', quality: null }],
+    windowsWifiQuality: name => windowsWifiQuality(name, command),
+  };
+  const result = await physical(base);
+  assert.equal(result.signal.value, 99);
+  assert.equal(result.signal.unit, '%');
+  assert.equal(result.signal.source, 'netsh wlan show interfaces');
+  const unavailable = await physical({ ...base, windowsWifiQuality: async () => { throw Error('indisponível'); } });
+  assert.equal(unavailable.interface.type, 'wifi');
+  assert.equal(unavailable.signal.value, null);
+  assert.equal(unavailable.signal.status, 'unavailable');
+});
+
 test('classificação Linux continua usando o tipo informado para a interface da rota', async () => {
   const { physical } = require('../diagnostic/engine');
   const result = await physical({

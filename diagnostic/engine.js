@@ -37,6 +37,21 @@ async function linuxWifiSignal(iface, command = runFile) {
   }
   return { value: null, source: 'iw / iwconfig' };
 }
+async function windowsWifiQuality(iface, command = runFile) {
+  const script = '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding; netsh wlan show interfaces';
+  const output = await command('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 3500);
+  let selected = false;
+  for (const line of output.split(/\r?\n/)) {
+    const name = line.match(/^\s*(?:Name|Nome)\s*:\s*(.*?)\s*$/i);
+    if (name) selected = name[1].toLocaleLowerCase() === iface.toLocaleLowerCase();
+    const signal = line.match(/^\s*(?:Signal|Sinal)\s*:\s*(\d{1,3})\s*%\s*$/i);
+    if (selected && signal) {
+      const value = Number(signal[1]);
+      return value <= 100 ? value : null;
+    }
+  }
+  return null;
+}
 async function defaultRoute(platform = process.platform, command = runFile) {
   if (platform === 'linux') {
     const routes = JSON.parse(await command('ip', ['-j', '-4', 'route', 'show', 'default']));
@@ -81,7 +96,7 @@ async function physical(deps = {}) {
     if (!nic && platform === 'win32' && route.adapter) nic = { iface: route.adapter.name, ifaceName: route.adapter.name, virtual: null };
     if (!nic) return { status: 'partial', route, interface: null, signal: metric(null, '%', source, 'qualidade reportada pelo sistema'), linkSpeed: metric(null, 'Mbps', source, 'velocidade negociada') };
     const type = platform === 'win32' ? windowsConnectionType(route.adapter, nic.type) : nic.type === 'wireless' ? 'wifi' : nic.type === 'wired' ? 'ethernet' : 'other';
-    let quality = null, signalDbm = null, signalSource = 'iw / iwconfig';
+    let quality = null, signalDbm = null, signalSource = 'iw / iwconfig', windowsSignalSource = 'netsh via systeminformation';
     if (type === 'wifi') {
       try {
         if (platform === 'linux') {
@@ -89,17 +104,24 @@ async function physical(deps = {}) {
           signalDbm = signal.value;
           signalSource = signal.source;
         } else if (platform === 'win32') {
-          const connections = await limited((deps.wifiConnections || si.wifiConnections)(), 4000);
-          const wifi = connections.find(c => [nic.iface, nic.ifaceName, route.adapter?.name, route.interfaceName].includes(c.iface));
-          // SI obtains Windows quality from netsh; its inferred dBm is deliberately ignored.
-          if (wifi && Number.isFinite(wifi.quality) && wifi.quality >= 0 && wifi.quality <= 100) quality = wifi.quality;
+          const signal = await limited((async () => {
+            try {
+              const connections = await (deps.wifiConnections || si.wifiConnections)();
+              const wifi = connections.find(c => [nic.iface, nic.ifaceName, route.adapter?.name, route.interfaceName].includes(c.iface));
+              if (wifi && Number.isFinite(wifi.quality) && wifi.quality >= 0 && wifi.quality <= 100) return { value: wifi.quality, source: 'netsh via systeminformation' };
+            } catch { /* Try the localized Windows output. */ }
+            const value = await (deps.windowsWifiQuality || windowsWifiQuality)(route.adapter?.name || route.interfaceName);
+            return { value, source: 'netsh wlan show interfaces' };
+          })(), 4000);
+          quality = Number.isFinite(signal.value) && signal.value >= 0 && signal.value <= 100 ? signal.value : null;
+          windowsSignalSource = signal.source;
         }
       } catch { /* unavailable */ }
     }
     const speed = type === 'ethernet' && Number.isFinite(nic.speed) && nic.speed > 0 ? nic.speed : null;
     const signal = platform === 'linux'
       ? metric(signalDbm, 'dBm', signalSource, 'RSSI reportado pelo sistema', undefined, signalDbm === null ? 0 : 1)
-      : metric(quality, '%', 'netsh via systeminformation', 'qualidade Wi-Fi reportada pelo sistema', undefined, quality === null ? 0 : 1);
+      : metric(quality, '%', windowsSignalSource, 'qualidade Wi-Fi reportada pelo sistema', undefined, quality === null ? 0 : 1);
     return { status: 'ok', route, interface: { name: nic.iface, type, virtual: platform === 'win32' && nic.virtual == null ? null : !!nic.virtual, ip4: nic.ip4 || null }, signal, linkSpeed: metric(speed, 'Mbps', 'systeminformation / sistema operacional', 'velocidade negociada da interface Ethernet', undefined, speed === null ? 0 : 1) };
   } catch (error) {
     return { status: route ? 'partial' : 'unavailable', reason: error.message, route, interface: null, signal: metric(null, '%', source, 'qualidade Wi-Fi'), linkSpeed: metric(null, 'Mbps', source, 'velocidade negociada') };
@@ -224,4 +246,4 @@ async function runScan(onUpdate = () => {}, deps = {}) {
   } catch (error) { result.error = error.message; }
   return result;
 }
-module.exports = { SAMPLE_COUNT, BYTES, metric, limited, defaultRoute, linuxWifiSignal, windowsConnectionType, physical, summarize, probe, icmp, resolveDns, publicNetwork, httpMeasure, runScan };
+module.exports = { SAMPLE_COUNT, BYTES, metric, limited, defaultRoute, linuxWifiSignal, windowsWifiQuality, windowsConnectionType, physical, summarize, probe, icmp, resolveDns, publicNetwork, httpMeasure, runScan };
