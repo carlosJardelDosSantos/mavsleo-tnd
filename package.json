@@ -11,6 +11,7 @@
     "start": "electron .",
     "test": "node --test test/diagnostic.test.js test/renderer.test.js",
     "build:win": "electron-builder --windows",
+    "build:store": "electron-builder --win appx --x64 --publish never",
     "build:linux": "electron-builder --linux"
   },
   "keywords": [],
@@ -43,6 +44,14 @@
         "nsis"
       ],
       "icon": "favicon.ico"
+    },
+    "appx": {
+      "identityName": "MAVSLEO.8788367F83D1",
+      "publisher": "CN=E1444571-8CB3-47E5-8B92-81DBBBCDB702",
+      "publisherDisplayName": "MAVSLEO",
+      "displayName": "MAVSLEO TND",
+      "applicationId": "MavsleoTnd",
+      "languages": ["pt-BR"]
     },
     "linux": {
       "target": [
