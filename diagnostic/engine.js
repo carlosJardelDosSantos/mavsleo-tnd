@@ -37,54 +37,70 @@ async function linuxWifiSignal(iface, command = runFile) {
   }
   return { value: null, source: 'iw / iwconfig' };
 }
-async function defaultRoute(platform = process.platform) {
+async function defaultRoute(platform = process.platform, command = runFile) {
   if (platform === 'linux') {
-    const routes = JSON.parse(await runFile('ip', ['-j', '-4', 'route', 'show', 'default']));
+    const routes = JSON.parse(await command('ip', ['-j', '-4', 'route', 'show', 'default']));
     const route = routes.filter(r => r.dev).sort((a, b) => (a.metric ?? 0) - (b.metric ?? 0))[0];
     return route ? { interfaceName: route.dev, gateway: net.isIP(route.gateway) ? route.gateway : null, source: 'ip -j -4 route show default' } : null;
   }
   if (platform === 'win32') {
-    const script = "$r=Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' | Where-Object {$_.State -eq 'Alive'} | ForEach-Object {$i=Get-NetIPInterface -InterfaceIndex $_.InterfaceIndex -AddressFamily IPv4; [pscustomobject]@{interfaceName=$_.InterfaceAlias;gateway=$_.NextHop;metric=($_.RouteMetric+$i.InterfaceMetric)}} | Sort-Object metric | Select-Object -First 1; if ($r) { $r | ConvertTo-Json -Compress }";
-    const output = await runFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]);
+    const script = "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding; $r=Find-NetRoute -RemoteIPAddress '1.1.1.1' -ErrorAction SilentlyContinue | Where-Object {$null -ne $_.NextHop -and $null -ne $_.InterfaceIndex} | Select-Object -First 1; if ($r) { $a=$null; try { $a=Get-NetAdapter -InterfaceIndex $r.InterfaceIndex -IncludeHidden -ErrorAction Stop } catch {} ; [pscustomobject]@{interfaceIndex=[int]$r.InterfaceIndex;interfaceName=[string]$r.InterfaceAlias;gateway=[string]$r.NextHop;adapterName=if ($a) {[string]$a.Name} else {$null};mediaType=if ($a) {[string]$a.MediaType} else {$null};physicalMediaType=if ($a) {[string]$a.PhysicalMediaType} else {$null}} | ConvertTo-Json -Compress }";
+    const output = await command('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 6000);
     if (!output.trim()) return null;
     const r = JSON.parse(output);
-    return { interfaceName: r.interfaceName, gateway: net.isIP(r.gateway) && r.gateway !== '0.0.0.0' ? r.gateway : null, source: 'Get-NetRoute / Get-NetIPInterface' };
+    return { interfaceName: r.interfaceName, interfaceIndex: r.interfaceIndex, gateway: net.isIP(r.gateway) && r.gateway !== '0.0.0.0' ? r.gateway : null, adapter: r.adapterName ? { name: r.adapterName, mediaType: r.mediaType || null, physicalMediaType: r.physicalMediaType || null } : null, source: 'Find-NetRoute 1.1.1.1 / Get-NetAdapter' };
   }
   return null;
 }
-async function physical() {
+function windowsConnectionType(adapter, fallbackType) {
+  const media = [adapter?.mediaType, adapter?.physicalMediaType].filter(value => typeof value === 'string' && value.trim());
+  if (media.some(value => /802[.\s_-]*11/i.test(value))) return 'wifi';
+  if (media.some(value => /802[.\s_-]*3(?:\D|$)|ethernet/i.test(value))) return 'ethernet';
+  if (media.length) return 'other';
+  return fallbackType === 'wireless' ? 'wifi' : fallbackType === 'wired' ? 'ethernet' : 'other';
+}
+async function physical(deps = {}) {
   const source = 'rota padrão do sistema operacional';
+  const platform = deps.platform || process.platform;
   let route = null;
   try {
-    route = await limited(defaultRoute(), 5000);
+    route = await limited((deps.defaultRoute || defaultRoute)(platform), platform === 'win32' ? 7000 : 5000);
     if (!route) return { status: 'unavailable', route: null, interface: null, signal: metric(null, '%', source, 'qualidade reportada pelo sistema'), linkSpeed: metric(null, 'Mbps', source, 'velocidade negociada') };
     // systeminformation calls os.networkInterfaces() inside nextTick; preflight
     // prevents an uncaught exception on systems where enumeration is forbidden.
-    os.networkInterfaces();
-    const interfaces = await limited(si.networkInterfaces(), 6000);
-    const nic = interfaces.find(i => i.iface === route.interfaceName || i.ifaceName === route.interfaceName);
+    let interfaces;
+    try {
+      (deps.osNetworkInterfaces || os.networkInterfaces)();
+      interfaces = await limited((deps.networkInterfaces || si.networkInterfaces)(), 6000);
+    } catch (error) {
+      if (platform !== 'win32' || !route.adapter) throw error;
+      interfaces = [];
+    }
+    const names = [route.adapter?.name, route.interfaceName].filter(Boolean);
+    let nic = interfaces.find(i => names.includes(i.iface) || names.includes(i.ifaceName));
+    if (!nic && platform === 'win32' && route.adapter) nic = { iface: route.adapter.name, ifaceName: route.adapter.name, virtual: null };
     if (!nic) return { status: 'partial', route, interface: null, signal: metric(null, '%', source, 'qualidade reportada pelo sistema'), linkSpeed: metric(null, 'Mbps', source, 'velocidade negociada') };
-    const type = nic.type === 'wireless' ? 'wifi' : nic.type === 'wired' ? 'ethernet' : 'other';
+    const type = platform === 'win32' ? windowsConnectionType(route.adapter, nic.type) : nic.type === 'wireless' ? 'wifi' : nic.type === 'wired' ? 'ethernet' : 'other';
     let quality = null, signalDbm = null, signalSource = 'iw / iwconfig';
     if (type === 'wifi') {
       try {
-        if (process.platform === 'linux') {
+        if (platform === 'linux') {
           const signal = await limited(linuxWifiSignal(nic.iface), 5000);
           signalDbm = signal.value;
           signalSource = signal.source;
-        } else if (process.platform === 'win32') {
-          const connections = await limited(si.wifiConnections(), 4000);
-          const wifi = connections.find(c => c.iface === nic.iface || c.iface === nic.ifaceName);
+        } else if (platform === 'win32') {
+          const connections = await limited((deps.wifiConnections || si.wifiConnections)(), 4000);
+          const wifi = connections.find(c => [nic.iface, nic.ifaceName, route.adapter?.name, route.interfaceName].includes(c.iface));
           // SI obtains Windows quality from netsh; its inferred dBm is deliberately ignored.
           if (wifi && Number.isFinite(wifi.quality) && wifi.quality >= 0 && wifi.quality <= 100) quality = wifi.quality;
         }
       } catch { /* unavailable */ }
     }
     const speed = type === 'ethernet' && Number.isFinite(nic.speed) && nic.speed > 0 ? nic.speed : null;
-    const signal = process.platform === 'linux'
+    const signal = platform === 'linux'
       ? metric(signalDbm, 'dBm', signalSource, 'RSSI reportado pelo sistema', undefined, signalDbm === null ? 0 : 1)
       : metric(quality, '%', 'netsh via systeminformation', 'qualidade Wi-Fi reportada pelo sistema', undefined, quality === null ? 0 : 1);
-    return { status: 'ok', route, interface: { name: nic.iface, type, virtual: !!nic.virtual, ip4: nic.ip4 || null }, signal, linkSpeed: metric(speed, 'Mbps', 'systeminformation / sistema operacional', 'velocidade negociada da interface Ethernet', undefined, speed === null ? 0 : 1) };
+    return { status: 'ok', route, interface: { name: nic.iface, type, virtual: platform === 'win32' && nic.virtual == null ? null : !!nic.virtual, ip4: nic.ip4 || null }, signal, linkSpeed: metric(speed, 'Mbps', 'systeminformation / sistema operacional', 'velocidade negociada da interface Ethernet', undefined, speed === null ? 0 : 1) };
   } catch (error) {
     return { status: route ? 'partial' : 'unavailable', reason: error.message, route, interface: null, signal: metric(null, '%', source, 'qualidade Wi-Fi'), linkSpeed: metric(null, 'Mbps', source, 'velocidade negociada') };
   }
@@ -200,7 +216,7 @@ async function runScan(onUpdate = () => {}, deps = {}) {
   const result = {};
   try {
     const readPhysical = deps.physical || physical, readIcmp = deps.icmp || icmp, readDns = deps.resolveDns || resolveDns, readHttp = deps.httpMeasure || httpMeasure, readPublicNetwork = deps.publicNetwork || publicNetwork;
-    try { result.physical = await limited(readPhysical(), 16000); } catch (e) { result.physical = { status: 'error', route: null, interface: null, reason: e.message }; }
+    try { result.physical = await limited(readPhysical(), process.platform === 'win32' ? 18000 : 16000); } catch (e) { result.physical = { status: 'error', route: null, interface: null, reason: e.message }; }
     onUpdate({ step: 'physical', data: result.physical });
     const jobs = [ ['router', () => readIcmp(result.physical.route?.gateway, 'gateway')], ['dnsIcmp', () => readIcmp('8.8.8.8', 'DNS público')], ['cdnIcmp', () => readIcmp('1.1.1.1', 'Cloudflare')], ['dns', readDns], ['https', () => readHttp('https')], ['publicNetwork', readPublicNetwork] ];
     await Promise.all(jobs.map(async ([name, fn]) => { try { result[name] = await limited(fn(), 17000); } catch (e) { result[name] = metric(null, 'ms', name, 'medição limitada', 'error', 0, { reason: e.message }); } onUpdate({ step: name, data: result[name] }); }));
@@ -208,4 +224,4 @@ async function runScan(onUpdate = () => {}, deps = {}) {
   } catch (error) { result.error = error.message; }
   return result;
 }
-module.exports = { SAMPLE_COUNT, BYTES, metric, limited, defaultRoute, linuxWifiSignal, physical, summarize, probe, icmp, resolveDns, publicNetwork, httpMeasure, runScan };
+module.exports = { SAMPLE_COUNT, BYTES, metric, limited, defaultRoute, linuxWifiSignal, windowsConnectionType, physical, summarize, probe, icmp, resolveDns, publicNetwork, httpMeasure, runScan };

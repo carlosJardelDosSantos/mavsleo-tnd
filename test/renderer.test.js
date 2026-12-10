@@ -194,3 +194,19 @@ test('falhas incompletas e ping sem resposta não confirmam ausência de interne
   assert.match(conclusion.support, /envio de dados/);
   assert.doesNotMatch(conclusion.title, /inacessíveis/);
 });
+
+test('interface mostra Wi-Fi confirmado no Windows mesmo sem leitura de sinal', async () => {
+  const { physical } = require('../diagnostic/engine');
+  const physicalResult = await physical({
+    platform: 'win32',
+    defaultRoute: async () => ({ interfaceIndex: 4, interfaceName: 'Wi-Fi', adapter: { name: 'Wi-Fi', mediaType: 'Native 802.11', physicalMediaType: 'Native 802.11' } }),
+    osNetworkInterfaces: () => ({}),
+    networkInterfaces: async () => [{ iface: 'Wi-Fi', ifaceName: 'Intel(R) Wi-Fi 6E AX211 160MHz', type: 'wired', virtual: false }],
+    wifiConnections: async () => [],
+  });
+  const app = renderer(); app.start(); app.update({ step: 'physical', data: physicalResult });
+  assert.equal(app.el('conn-type').textContent, 'WI-FI');
+  assert.equal(app.el('signal-heading').textContent, 'Sinal Wi-Fi');
+  assert.equal(app.el('signal-label').textContent, 'Indisponível');
+  assert.equal(app.el('signal-bars').style.display, 'none');
+});

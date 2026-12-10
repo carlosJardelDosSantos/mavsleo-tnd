@@ -134,3 +134,73 @@ test('cada varredura consulta e publica a identificação de saída novamente', 
   assert.equal(second.publicNetwork.ip, null);
   assert.deepEqual(updates.filter(update => update.step === 'publicNetwork').map(update => update.data.ip), ['203.0.113.25', null]);
 });
+
+test('Windows associa a rota atual ao adaptador pelo índice e reconhece mídia Wi-Fi', async () => {
+  const { defaultRoute, physical, windowsConnectionType } = require('../diagnostic/engine');
+  const routes = [
+    { interfaceIndex: 12, interfaceName: 'Cabo', gateway: '192.0.2.1', adapterName: 'Cabo', mediaType: '802.3', physicalMediaType: '802.3' },
+    { interfaceIndex: 4, interfaceName: 'Wi-Fi', gateway: '192.0.2.1', adapterName: 'Wi-Fi', mediaType: 'Native 802.11', physicalMediaType: 'Native 802.11' },
+    { interfaceIndex: 9, interfaceName: 'Conexão pessoal', gateway: '192.0.2.1', adapterName: 'Conexão pessoal', mediaType: '802.3', physicalMediaType: 'Native 802.11' },
+  ];
+  let current = 0;
+  const routeReader = platform => defaultRoute(platform, async (file, args) => {
+    assert.equal(file, 'powershell.exe');
+    assert.match(args[3], /Find-NetRoute -RemoteIPAddress '1\.1\.1\.1'/);
+    assert.match(args[3], /Get-NetAdapter -InterfaceIndex \$r\.InterfaceIndex/);
+    return JSON.stringify(routes[current]);
+  });
+  const deps = {
+    platform: 'win32', defaultRoute: routeReader, osNetworkInterfaces: () => ({}),
+    networkInterfaces: async () => [
+      { iface: 'Cabo', ifaceName: 'Ethernet', type: 'wired', speed: 1000, virtual: false },
+      { iface: 'Wi-Fi', ifaceName: 'Intel(R) Wi-Fi 6E AX211 160MHz', type: 'wired', virtual: false },
+      { iface: 'Conexão pessoal', ifaceName: 'Adaptador renomeado', type: 'wired', virtual: false },
+    ],
+    wifiConnections: async () => [],
+  };
+  const ethernet = await physical(deps);
+  assert.equal(ethernet.route.interfaceIndex, 12);
+  assert.equal(ethernet.interface.type, 'ethernet');
+  assert.equal(ethernet.linkSpeed.value, 1000);
+  current = 1;
+  const wifi = await physical(deps);
+  assert.equal(wifi.route.interfaceIndex, 4);
+  assert.equal(wifi.interface.type, 'wifi');
+  assert.equal(wifi.signal.value, null);
+  assert.equal(wifi.signal.status, 'unavailable');
+  assert.equal(wifi.signal.unit, '%');
+  current = 2;
+  const renamed = await physical({ ...deps, wifiConnections: async () => [{ iface: 'Conexão pessoal', quality: 63, signalLevel: -62 }] });
+  assert.equal(renamed.route.interfaceIndex, 9);
+  assert.equal(renamed.interface.name, 'Conexão pessoal');
+  assert.equal(renamed.interface.type, 'wifi');
+  assert.equal(renamed.signal.value, 63);
+  assert.equal(renamed.signal.unit, '%');
+  assert.equal(windowsConnectionType({ mediaType: 'Unspecified', physicalMediaType: 'Unspecified' }, 'wired'), 'other');
+  assert.equal(windowsConnectionType(null, 'wireless'), 'wifi');
+});
+
+test('Windows preserva interfaces virtuais e mantém Wi-Fi quando faltam detalhes da biblioteca', async () => {
+  const { physical } = require('../diagnostic/engine');
+  const wifiRoute = { interfaceIndex: 44, interfaceName: 'Corporativa', adapter: { name: 'Corporativa', mediaType: 'Native 802.11', physicalMediaType: 'Native 802.11' } };
+  const base = { platform: 'win32', defaultRoute: async () => wifiRoute, osNetworkInterfaces: () => ({}), wifiConnections: async () => [] };
+  const virtual = await physical({ ...base, networkInterfaces: async () => [{ iface: 'Corporativa', type: 'wired', virtual: true }] });
+  assert.equal(virtual.interface.type, 'wifi');
+  assert.equal(virtual.interface.virtual, true);
+  const noLibraryData = await physical({ ...base, networkInterfaces: async () => { throw Error('sem acesso'); } });
+  assert.equal(noLibraryData.interface.type, 'wifi');
+  assert.equal(noLibraryData.interface.virtual, null);
+  assert.equal(noLibraryData.signal.value, null);
+});
+
+test('classificação Linux continua usando o tipo informado para a interface da rota', async () => {
+  const { physical } = require('../diagnostic/engine');
+  const result = await physical({
+    platform: 'linux', defaultRoute: async () => ({ interfaceName: 'eth0', gateway: '192.0.2.1' }),
+    osNetworkInterfaces: () => ({}),
+    networkInterfaces: async () => [{ iface: 'eth0', type: 'wired', speed: 1000, virtual: false }],
+  });
+  assert.equal(result.interface.type, 'ethernet');
+  assert.equal(result.interface.virtual, false);
+  assert.equal(result.linkSpeed.value, 1000);
+});
