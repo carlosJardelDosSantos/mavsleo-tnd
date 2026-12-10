@@ -229,9 +229,9 @@
       }
       .phy-right {
         display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 4px 20px;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
         min-width: 0;
         overflow-wrap: anywhere;
         text-align: right;
@@ -422,7 +422,7 @@
       .result-score {
         margin-top: 6px;
         color: var(--metric);
-        font-size: 31px;
+        font-size: 42px;
         font-weight: 600;
         line-height: 1.1;
       }
@@ -453,32 +453,77 @@
       .result-gauges {
         display: flex;
         flex-wrap: wrap;
-        gap: 20px;
+        justify-content: center;
+        gap: 8px 12px;
         grid-column: 2;
         min-width: 0;
+        border-left: 1px solid var(--border);
+        padding-left: 18px;
       }
       .gauge-box {
         display: flex;
-        flex-direction: column-reverse;
-        gap: 7px;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
         min-width: 0;
       }
+      .gauge-svg-wrap {
+        position: relative;
+        width: 82px;
+        height: 82px;
+      }
       .gauge-svg-wrap svg {
-        display: none;
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform: rotate(135deg);
+      }
+      .gauge-track,
+      .gauge-progress {
+        fill: none;
+        stroke-width: 6;
+      }
+      .gauge-track {
+        stroke: var(--border);
+        stroke-linecap: round;
+        stroke-dasharray: 188.4956 62.8314;
+      }
+      .gauge-progress {
+        stroke: var(--metric);
+        stroke-linecap: round;
+        stroke-dasharray: 251.327;
+        stroke-dashoffset: 251.327;
+        transition: stroke-dashoffset 0.4s ease;
       }
       .gauge-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 10px;
         overflow-wrap: anywhere;
       }
       .gauge-num {
-        font-size: 19px;
+        font-size: 16px;
         font-weight: 600;
+        line-height: 1.1;
       }
       .gauge-num.unavailable {
-        font-size: 12px;
+        font-size: 10px;
       }
       .gauge-unit {
         font-size: 11px;
         color: var(--muted);
+      }
+      .gauge-scale {
+        flex-basis: 100%;
+        margin: 0;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.35;
       }
       .result-details {
         grid-column: 3;
@@ -486,6 +531,10 @@
         flex-direction: column;
         gap: 10px;
         min-width: 0;
+        align-self: stretch;
+        border-left: 1px solid var(--border);
+        padding-left: 18px;
+        padding-top: 8px;
       }
       .detail-row {
         display: flex;
@@ -541,6 +590,89 @@
         font-size: 11px;
         text-align: center;
         line-height: 1.4;
+      }
+      .connection-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 20px 22px;
+        margin-bottom: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+      }
+      .conclusion-copy {
+        min-width: 0;
+      }
+      .conclusion-copy h2 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.3;
+      }
+      .conclusion-copy p {
+        margin: 7px 0 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .collection-status {
+        display: block;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .collection-status:empty {
+        display: none;
+      }
+      .connection-summary .btn-master {
+        flex: 0 0 auto;
+      }
+      .speed-section {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 18px 22px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+      }
+      .speed-section h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .speed-section > div > p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .speed-section .result-gauges {
+        max-width: 300px;
+      }
+      .technical-details {
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .technical-details summary {
+        width: fit-content;
+        cursor: pointer;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 8px 0;
+      }
+      .technical-details summary:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      .technical-content {
+        padding: 6px 16px;
+        border-left: 1px solid var(--border);
+        line-height: 1.5;
+      }
+      .technical-content p {
+        margin: 8px 0;
       }
       .footer {
         display: flex;
@@ -638,6 +770,17 @@
         .shell {
           padding: 20px 16px;
         }
+        .connection-summary,
+        .speed-section {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .connection-summary .btn-master {
+          width: 100%;
+        }
+        .speed-section .result-gauges {
+          justify-content: flex-start;
+        }
         .header-status {
           flex-direction: column;
           align-items: end;
@@ -649,7 +792,7 @@
         }
         .phy-right {
           width: 100%;
-          justify-content: flex-start;
+          align-items: flex-start;
           text-align: left;
         }
         .section-heading {
@@ -672,9 +815,14 @@
         }
         .result-gauges {
           grid-column: 2;
+          border-left: 0;
+          padding-left: 0;
         }
         .result-details {
           grid-column: 1 / -1;
+          border-left: 0;
+          padding-left: 0;
+          padding-top: 0;
         }
         .footer {
           flex-direction: column;
@@ -775,7 +923,7 @@
             </svg>
           </div>
           <div>
-            <div class="phy-label">Meio Físico</div>
+            <div class="phy-label">Conexão Via</div>
             <div class="phy-type" id="conn-type">Aguardando teste</div>
           </div>
           <div class="phy-divider"></div>
@@ -785,7 +933,9 @@
               <div
                 class="signal-bars"
                 id="signal-bars"
-                aria-label="Força do sinal"
+                aria-label="Sinal Wi-Fi não medido"
+                role="img"
+                style="display: none"
               >
                 <div class="bar" data-idx="0"></div>
                 <div class="bar" data-idx="1"></div>
@@ -803,204 +953,160 @@
         </div>
       </div>
 
-      <div class="section-heading">
-        <h2>Medições da conexão</h2>
-        <p>Pontos avaliados e variação da conexão</p>
-      </div>
-
-      <!-- DIAGNOSTIC GRID -->
-      <div
-        class="diag-grid"
-        role="region"
-        aria-label="Diagnóstico de rede por camadas"
+      <section
+        class="connection-summary"
+        id="result-card"
+        aria-labelledby="conclusion-title"
       >
-        <div class="measured-points" role="group" aria-label="Pontos avaliados">
-          <!-- CARD 1: ROTEADOR -->
+        <div class="conclusion-copy" role="status" aria-live="polite">
+          <h2 id="conclusion-title">Verifique sua conexão</h2>
+          <p id="txt-result">
+            Faça um teste para saber até onde sua conexão está funcionando.
+          </p>
+          <span class="collection-status" id="val-grade"></span>
+        </div>
+        <button class="btn-master" id="btn-scan" onclick="startScan()">
+          Iniciar teste
+        </button>
+      </section>
+
+      <div class="section-heading"><h2>Conexão</h2></div>
+      <div class="diag-grid" role="region" aria-label="Medições da conexão">
+        <div
+          class="measured-points"
+          role="group"
+          aria-label="Tempos de resposta"
+        >
           <div
             class="d-card"
             id="card-router"
             role="article"
-            aria-label="Ping ao roteador"
+            aria-label="Tempo até o roteador"
           >
-            <div class="card-num">
-              <span class="card-indicator" id="ind-router"></span>
-              Gateway local
-            </div>
-            <div class="card-title">Ping ao roteador</div>
+            <div class="card-title">Tempo até o roteador</div>
             <div class="card-metric" id="val-router">
               <span class="empty-value">Não medido</span>
             </div>
             <div class="skeleton-line" aria-hidden="true"></div>
             <div class="card-spark" id="spark-router" aria-hidden="true"></div>
-            <div class="card-human" id="txt-router">
-              Aguardando varredura. Clique em <em>Iniciar Varredura</em> para
-              diagnosticar sua rede local.
-            </div>
           </div>
-
-          <!-- CARD 2: PROVEDOR -->
           <div
             class="d-card"
             id="card-isp"
             role="article"
-            aria-label="Ping ao DNS público"
+            aria-label="Tempo até o Google"
           >
-            <div class="card-num">
-              <span class="card-indicator" id="ind-isp"></span>
-              Rede externa
-            </div>
-            <div class="card-title">Ping ao DNS público</div>
+            <div class="card-title">Tempo até o Google</div>
             <div class="card-metric" id="val-isp">
               <span class="empty-value">Não medido</span>
             </div>
             <div class="skeleton-line" aria-hidden="true"></div>
             <div class="card-spark" id="spark-isp" aria-hidden="true"></div>
-            <div class="card-human" id="txt-isp">
-              Aguardando varredura. Mede o RTT ICMP para o DNS público 8.8.8.8.
-            </div>
           </div>
-
-          <!-- CARD 3: SERVIDORES -->
           <div
             class="d-card"
             id="card-servers"
             role="article"
-            aria-label="Ping à Cloudflare"
+            aria-label="Tempo até a Cloudflare"
           >
-            <div class="card-num">
-              <span class="card-indicator" id="ind-servers"></span>
-              Internet / CDN
-            </div>
-            <div class="card-title">Ping à Cloudflare</div>
+            <div class="card-title">Tempo até a Cloudflare</div>
             <div class="card-metric" id="val-servers">
               <span class="empty-value">Não medido</span>
             </div>
             <div class="skeleton-line" aria-hidden="true"></div>
             <div class="card-spark" id="spark-servers" aria-hidden="true"></div>
-            <div class="card-human" id="txt-servers">
-              Aguardando varredura. Mede o RTT ICMP para 1.1.1.1.
-            </div>
           </div>
         </div>
-
-        <!-- CARD 4: JITTER -->
         <div
           class="d-card"
           id="card-jitter"
           role="article"
-          aria-label="Estabilidade da Conexão"
+          aria-label="Variação do tempo de resposta"
         >
-          <div class="card-num">
-            <span class="card-indicator" id="ind-jitter"></span>
-            Propriedade da conexão
-          </div>
-          <div class="card-title">Jitter &amp; Variação</div>
+          <div class="card-title">Variação do tempo de resposta</div>
           <div class="card-metric" id="val-jitter">
             <span class="empty-value">Não medido</span>
           </div>
           <div class="skeleton-line" aria-hidden="true"></div>
           <div class="card-spark" id="spark-jitter" aria-hidden="true"></div>
-          <div class="card-human" id="txt-jitter">
-            Aguardando varredura. Mede a variação entre respostas ICMP válidas.
-          </div>
         </div>
       </div>
 
-      <!-- BOTTOM ROW: RESULT + BUTTON -->
-      <div class="bottom-row">
-        <!-- RESULT CARD -->
-        <div
-          class="result-card"
-          id="result-card"
-          role="status"
-          aria-live="polite"
-        >
-          <div class="result-main">
-            <div class="result-eyebrow">RTT médio · Cloudflare (ICMP)</div>
-            <div class="result-score" id="val-result">
-              <span class="empty-value">Não medido</span>
-            </div>
-            <div class="result-skeleton" aria-hidden="true"></div>
-          </div>
-
-          <div class="result-divider"></div>
-
-          <div class="result-gauges">
-            <div class="gauge-box">
-              <div class="gauge-svg-wrap">
-                <svg viewBox="0 0 100 100">
-                  <circle class="gauge-track" cx="50" cy="50" r="40"></circle>
-                  <circle
-                    class="gauge-progress"
-                    id="gauge-dl"
-                    cx="50"
-                    cy="50"
-                    r="40"
-                  ></circle>
-                </svg>
-                <div class="gauge-text">
-                  <span class="gauge-num" id="gauge-dl-num">—</span>
-                  <span class="gauge-unit">Mbps</span>
-                </div>
+      <section class="speed-section" aria-label="Velocidades de transferência">
+        <div>
+          <h2>Transferências</h2>
+          <p>Velocidades medidas neste teste.</p>
+        </div>
+        <div class="result-gauges">
+          <div class="gauge-box">
+            <div class="gauge-svg-wrap">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="gauge-track" cx="50" cy="50" r="40"></circle>
+                <circle
+                  class="gauge-progress"
+                  id="gauge-dl"
+                  cx="50"
+                  cy="50"
+                  r="40"
+                ></circle>
+              </svg>
+              <div class="gauge-text">
+                <span class="gauge-num" id="gauge-dl-num">—</span>
+                <span class="gauge-unit">Mbps</span>
               </div>
-              <span class="gauge-label">Download</span>
             </div>
+            <span class="gauge-label">Download</span>
+          </div>
 
-            <div class="gauge-box">
-              <div class="gauge-svg-wrap">
-                <svg viewBox="0 0 100 100">
-                  <circle class="gauge-track" cx="50" cy="50" r="40"></circle>
-                  <circle
-                    class="gauge-progress"
-                    id="gauge-ul"
-                    cx="50"
-                    cy="50"
-                    r="40"
-                  ></circle>
-                </svg>
-                <div class="gauge-text">
-                  <span class="gauge-num" id="gauge-ul-num">—</span>
-                  <span class="gauge-unit">Mbps</span>
-                </div>
+          <div class="gauge-box">
+            <div class="gauge-svg-wrap">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="gauge-track" cx="50" cy="50" r="40"></circle>
+                <circle
+                  class="gauge-progress"
+                  id="gauge-ul"
+                  cx="50"
+                  cy="50"
+                  r="40"
+                ></circle>
+              </svg>
+              <div class="gauge-text">
+                <span class="gauge-num" id="gauge-ul-num">—</span>
+                <span class="gauge-unit">Mbps</span>
               </div>
-              <span class="gauge-label">Upload</span>
             </div>
+            <span class="gauge-label">Upload</span>
           </div>
-
-          <div class="result-divider"></div>
-
-          <div class="result-details">
-            <div class="detail-row">
-              <span class="detail-label">Sem resposta · ICMP</span>
-              <span class="detail-val" id="val-packet-loss">Não medida</span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Medições</span>
-              <span class="detail-val" id="val-grade">Sem diagnóstico</span>
-            </div>
-          </div>
-
-          <div class="result-divider"></div>
-          <p class="result-verdict" id="txt-result">
-            Execute a varredura para coletar medições da conexão.
+          <p class="gauge-scale" id="gauge-scale">
+            Comparação disponível após medir download e upload.
           </p>
         </div>
+      </section>
 
-        <!-- MASTER BUTTON -->
-        <div class="btn-wrap">
-          <button
-            class="btn-master"
-            id="btn-scan"
-            onclick="startScan()"
-            aria-label="Iniciar varredura completa de rede"
-          >
-            Iniciar Varredura
-          </button>
-          <div class="btn-hint" id="btn-hint">
-            Gateway, rede externa e internet
-          </div>
+      <details class="technical-details">
+        <summary>Ver detalhes técnicos</summary>
+        <div class="technical-content">
+          <p>
+            Os tempos de resposta usam ICMP. A falta de resposta a ping não
+            prova que a internet está indisponível.
+          </p>
+          <p id="txt-router">Roteador: aguardando teste.</p>
+          <p id="txt-isp">Google (8.8.8.8): aguardando teste.</p>
+          <p id="txt-servers">Cloudflare (1.1.1.1): aguardando teste.</p>
+          <p id="txt-jitter">Variação: aguardando teste.</p>
+          <p>
+            Sem resposta nos pings à Cloudflare (1.1.1.1):
+            <span id="val-packet-loss">Não medido</span>
+          </p>
+          <p id="technical-dns">
+            Consulta DNS de cloudflare.com: aguardando teste.
+          </p>
+          <p id="technical-https">
+            Requisição HTTPS a speed.cloudflare.com: aguardando teste.
+          </p>
+          <p id="technical-collection">Coleta: aguardando teste.</p>
         </div>
-      </div>
+      </details>
 
       <!-- FOOTER -->
       <footer class="footer">
@@ -1021,99 +1127,301 @@
 
     <script src="diagnostic/summary.js"></script>
     <script>
-      const clockEl = document.getElementById('sys-clock');
-      function tick() { clockEl.textContent = new Date().toLocaleTimeString('pt-BR', { hour12: false }); }
+      const clockEl = document.getElementById("sys-clock");
+      function tick() {
+        clockEl.textContent = new Date().toLocaleTimeString("pt-BR", {
+          hour12: false,
+        });
+      }
       tick();
       setInterval(tick, 1000);
       let scanning = false;
-      const el = id => document.getElementById(id);
-      const number = (value, digits = 1) => Number.isFinite(value) ? value.toFixed(digits) : null;
-      const statusText = status => ({ no_response: 'Sem resposta', unavailable: 'Indisponível', error: 'Falha na medição', partial: 'Medição parcial', ok: 'Medido' }[status] || 'Indisponível');
-      function showToast(message) { el('toast-msg').textContent = message; el('toast').classList.add('show'); setTimeout(() => el('toast').classList.remove('show'), 3000); }
+      const el = (id) => document.getElementById(id);
+      const number = (value, digits = 1) =>
+        Number.isFinite(value) ? value.toFixed(digits) : null;
+      const statusText = (status) =>
+        ({
+          no_response: "Sem resposta",
+          unavailable: "Indisponível",
+          error: "Falha na medição",
+          partial: "Medição parcial",
+          ok: "Medido",
+        })[status] || "Indisponível";
+      function showToast(message) {
+        el("toast-msg").textContent = message;
+        el("toast").classList.add("show");
+        setTimeout(() => el("toast").classList.remove("show"), 3000);
+      }
       function metricValue(id, value, unit, status) {
-        const target = el(id); target.textContent = '';
-        if (!Number.isFinite(value)) { const span = document.createElement('span'); span.className = 'empty-value'; span.textContent = statusText(status); target.appendChild(span); return; }
+        const target = el(id);
+        target.textContent = "";
+        if (!Number.isFinite(value)) {
+          const span = document.createElement("span");
+          span.className = "empty-value";
+          span.textContent = statusText(status);
+          target.appendChild(span);
+          return;
+        }
         target.append(document.createTextNode(number(value)));
-        const span = document.createElement('span'); span.className = id === 'val-result' ? 'score-unit' : 'unit'; span.textContent = unit; target.appendChild(span);
+        const span = document.createElement("span");
+        span.className = "unit";
+        span.textContent = unit;
+        target.appendChild(span);
       }
       function renderSparkline(containerId, values) {
-        const container = el(containerId); container.textContent = '';
-        const valid = values.filter(Number.isFinite); if (!valid.length) return;
+        const container = el(containerId);
+        container.textContent = "";
+        const valid = values.filter(Number.isFinite);
+        if (!valid.length) return;
         const max = Math.max(...valid);
-        valid.forEach(value => { const bar = document.createElement('div'); bar.className = 'spark-bar'; bar.style.height = (max > 0 ? value / max * 100 : 0) + '%'; bar.style.background = 'var(--metric)'; container.appendChild(bar); });
+        valid.forEach((value) => {
+          const bar = document.createElement("div");
+          bar.className = "spark-bar";
+          bar.style.height = (max > 0 ? (value / max) * 100 : 0) + "%";
+          bar.style.background = "var(--metric)";
+          container.appendChild(bar);
+        });
+      }
+      function resetSignal() {
+        el("signal-bars").style.display = "none";
+        el("signal-label").hidden = false;
+        for (const bar of document.querySelectorAll(".signal-bars .bar"))
+          bar.classList.remove("lit", "lit-warn", "lit-crit");
+      }
+      function renderSignal(measurement) {
+        resetSignal();
+        if (
+          !Number.isFinite(measurement?.value) ||
+          !["dBm", "%"].includes(measurement.unit)
+        ) {
+          el("signal-label").textContent = "Indisponível";
+          return;
+        }
+        const value = measurement.value;
+        const level =
+          measurement.unit === "dBm"
+            ? value >= -60
+              ? 5
+              : value >= -67
+                ? 4
+                : value >= -75
+                  ? 3
+                  : value >= -85
+                    ? 2
+                    : 1
+            : Math.max(0, Math.min(5, Math.ceil(value / 20)));
+        const description = `Sinal Wi-Fi: ${level} de 5 barras (aproximado); medição ${value} ${measurement.unit}`;
+        el("signal-bars").style.display = "flex";
+        el("signal-bars").setAttribute("aria-label", description);
+        el("signal-bars").setAttribute("title", description);
+        el("signal-label").textContent = `${value} ${measurement.unit}`;
+        el("signal-label").hidden = true;
+        document.querySelectorAll(".signal-bars .bar").forEach((bar, index) => {
+          if (index < level) bar.classList.add("lit");
+        });
+      }
+      function renderGauges(download, upload) {
+        const bothAvailable =
+          Number.isFinite(download?.value) &&
+          download.value >= 0 &&
+          Number.isFinite(upload?.value) &&
+          upload.value >= 0;
+        const max = bothAvailable ? Math.max(download.value, upload.value) : 0;
+        for (const [id, measurement] of [
+          ["dl", download],
+          ["ul", upload],
+        ]) {
+          const value = measurement?.value;
+          const available = Number.isFinite(value) && value >= 0;
+          el("gauge-" + id + "-num").textContent = available
+            ? number(value)
+            : statusText(measurement?.status);
+          el("gauge-" + id + "-num").classList.toggle(
+            "unavailable",
+            !available,
+          );
+          el("gauge-" + id + "-num").nextElementSibling.hidden = !available;
+          const fraction = bothAvailable && max > 0 ? value / max : 0;
+          el("gauge-" + id).style.strokeDashoffset = String(
+            251.327 - 188.4956 * fraction,
+          );
+        }
+        el("gauge-scale").textContent = bothAvailable
+          ? max > 0
+            ? "Arcos relativos à maior velocidade medida; não indicam o limite do plano."
+            : "Ambas as medições são 0 Mbps; não há proporção a comparar."
+          : "Comparação disponível após medir download e upload.";
       }
       function startScan() {
         if (scanning) return;
-        scanning = true; el('btn-scan').disabled = true; el('btn-scan').textContent = 'Varrendo...'; el('btn-hint').textContent = 'Coletando medições de rede...';
-        el('live-dot').classList.add('live'); el('live-label').textContent = 'VARRENDO';
-        for (const id of ['card-router', 'card-isp', 'card-servers', 'card-jitter', 'result-card']) { const card = el(id); card.classList.remove('state-ok', 'state-warn', 'state-crit'); card.classList.add('scanning'); }
-        for (const id of ['router', 'isp', 'servers', 'jitter']) { el('txt-' + id).textContent = 'Aguardando medição.'; el('spark-' + id).textContent = ''; }
-        for (const id of ['val-router', 'val-isp', 'val-servers', 'val-jitter', 'val-result']) metricValue(id, null, 'ms', 'unavailable');
-        el('conn-type').textContent = 'Aguardando teste'; el('isp-name').textContent = 'Provedor: aguardando teste'; el('ip-display').textContent = 'IP público: aguardando teste';
-        el('signal-heading').textContent = 'Sinal Wi-Fi'; el('signal-label').textContent = 'Aguardando teste';
-        el('icon-wifi').style.display = 'none'; el('icon-cable').style.display = 'none';
-        el('gauge-dl-num').textContent = 'Aguardando'; el('gauge-ul-num').textContent = 'Aguardando';
-        el('val-packet-loss').textContent = 'Aguardando'; el('val-packet-loss').className = 'detail-val';
-        el('val-grade').textContent = 'Aguardando'; el('val-grade').className = 'detail-val';
-        el('txt-result').textContent = 'Aguardando medições de DNS, HTTPS e ICMP.';
+        scanning = true;
+        el("btn-scan").disabled = true;
+        el("btn-scan").textContent = "Testando...";
+        el("conclusion-title").textContent = "Testando sua conexão...";
+        el("live-dot").classList.add("live");
+        el("live-label").textContent = "VARRENDO";
+        for (const id of [
+          "card-router",
+          "card-isp",
+          "card-servers",
+          "card-jitter",
+          "result-card",
+        ]) {
+          const card = el(id);
+          card.classList.remove("state-ok", "state-warn", "state-crit");
+          card.classList.add("scanning");
+        }
+        for (const id of ["router", "isp", "servers", "jitter"]) {
+          el("txt-" + id).textContent = "Aguardando medição.";
+          el("spark-" + id).textContent = "";
+        }
+        for (const id of ["val-router", "val-isp", "val-servers", "val-jitter"])
+          metricValue(id, null, "ms", "unavailable");
+        el("conn-type").textContent = "Aguardando teste";
+        el("isp-name").textContent = "Provedor: aguardando teste";
+        el("ip-display").textContent = "IP público: aguardando teste";
+        el("signal-heading").textContent = "Sinal Wi-Fi";
+        el("signal-label").textContent = "Aguardando teste";
+        resetSignal();
+        el("icon-wifi").style.display = "none";
+        el("icon-cable").style.display = "none";
+        renderGauges(null, null);
+        el("gauge-dl-num").textContent = "Aguardando";
+        el("gauge-ul-num").textContent = "Aguardando";
+        el("val-packet-loss").textContent = "Aguardando";
+        el("val-packet-loss").className = "detail-val";
+        el("val-grade").textContent = "";
+        el("txt-result").textContent =
+          "Aguarde enquanto verificamos os resultados.";
+        el("technical-dns").textContent =
+          "Consulta DNS de cloudflare.com: aguardando teste.";
+        el("technical-https").textContent =
+          "Requisição HTTPS a speed.cloudflare.com: aguardando teste.";
+        el("technical-collection").textContent = "Coleta: aguardando teste.";
         window.electronAPI.startScan();
       }
       function updatePhysical(data) {
         const iface = data.interface;
-        el('conn-type').textContent = iface ? (iface.type === 'wifi' ? 'WI-FI' : iface.type === 'ethernet' ? 'ETHERNET' : 'OUTRA') : 'Indisponível';
-        el('icon-wifi').style.display = iface?.type === 'wifi' ? 'block' : 'none';
-        el('icon-cable').style.display = iface?.type === 'ethernet' ? 'block' : 'none';
-        const m = iface?.type === 'ethernet' ? data.linkSpeed : data.signal;
-        el('signal-heading').textContent = iface?.type === 'ethernet' ? 'Velocidade do link' : 'Sinal Wi-Fi';
-        el('signal-label').textContent = Number.isFinite(m?.value) ? `${number(m.value, 0)} ${m.unit}` : 'Indisponível';
-        el('signal-bars').style.display = 'none';
-        for (const bar of document.querySelectorAll('.signal-bars .bar')) bar.classList.remove('lit', 'lit-warn', 'lit-crit');
+        el("conn-type").textContent = iface
+          ? iface.type === "wifi"
+            ? "WI-FI"
+            : iface.type === "ethernet"
+              ? "ETHERNET"
+              : "OUTRA"
+          : "Indisponível";
+        el("icon-wifi").style.display =
+          iface?.type === "wifi" ? "block" : "none";
+        el("icon-cable").style.display =
+          iface?.type === "ethernet" ? "block" : "none";
+        const m = iface?.type === "ethernet" ? data.linkSpeed : data.signal;
+        el("signal-heading").textContent =
+          iface?.type === "ethernet" ? "Velocidade do link" : "Sinal Wi-Fi";
+        if (iface?.type === "wifi") renderSignal(m);
+        else {
+          resetSignal();
+          el("signal-label").textContent =
+            iface?.type === "ethernet" && Number.isFinite(m?.value)
+              ? `${number(m.value, 0)} ${m.unit}`
+              : "Indisponível";
+        }
       }
       function updatePublicNetwork(data = {}) {
-        el('ip-display').textContent = `IP público: ${data.ip || 'Indisponível'}`;
-        el('isp-name').textContent = `Provedor: ${data.provider || 'Indisponível'}`;
+        el("ip-display").textContent =
+          `IP público: ${data.ip || "Indisponível"}`;
+        el("isp-name").textContent =
+          `Provedor: ${data.provider || "Indisponível"}`;
       }
       function updatePing(name, data) {
-        const ids = { router: ['router', 'Roteador'], dnsIcmp: ['isp', 'DNS público'], cdnIcmp: ['servers', 'Cloudflare'] };
-        const [id, label] = ids[name]; const card = el('card-' + id); card.classList.remove('scanning');
-        metricValue('val-' + id, data.value, 'ms', data.status);
-        const stats = data.statistics; const count = stats?.validCount ?? 0;
-        el('txt-' + id).textContent = Number.isFinite(data.value) ? `${label}: RTT médio ICMP; ${count} de ${stats.attemptedCount} amostras com tempo válido.` : `${label}: ${statusText(data.status).toLowerCase()}.`;
-        renderSparkline('spark-' + id, (data.observations || []).filter(x => x.status === 'ok').map(x => x.value));
-        el('btn-hint').textContent = 'Coletando medições de rede...';
+        const ids = {
+          router: ["router", "Roteador"],
+          dnsIcmp: ["isp", "Google (8.8.8.8)"],
+          cdnIcmp: ["servers", "Cloudflare (1.1.1.1)"],
+        };
+        const [id, label] = ids[name];
+        const gateway =
+          name === "router" && data.source?.startsWith("ICMP ")
+            ? data.source.slice(5)
+            : null;
+        const detailLabel =
+          gateway && gateway !== "gateway" ? `${label} (${gateway})` : label;
+        const card = el("card-" + id);
+        card.classList.remove("scanning");
+        metricValue("val-" + id, data.value, "ms", data.status);
+        const stats = data.statistics;
+        const count = stats?.validCount ?? 0;
+        el("txt-" + id).textContent = Number.isFinite(data.value)
+          ? `${detailLabel}: RTT médio ICMP ${number(data.value)} ms; ${count} de ${stats?.attemptedCount ?? 0} amostras com tempo válido.`
+          : `${detailLabel}: ${statusText(data.status).toLowerCase()}${stats?.attemptedCount ? `; ${count} de ${stats.attemptedCount} amostras com tempo válido` : ""}.`;
+        renderSparkline(
+          "spark-" + id,
+          (data.observations || [])
+            .filter((x) => x.status === "ok")
+            .map((x) => x.value),
+        );
       }
       window.electronAPI.onScanUpdate(({ step, data }) => {
-        if (step === 'physical') updatePhysical(data);
-        if (step === 'publicNetwork') updatePublicNetwork(data);
-        if (['router', 'dnsIcmp', 'cdnIcmp'].includes(step)) updatePing(step, data);
+        if (step === "physical") updatePhysical(data);
+        if (step === "publicNetwork") updatePublicNetwork(data);
+        if (["router", "dnsIcmp", "cdnIcmp"].includes(step))
+          updatePing(step, data);
       });
-      window.electronAPI.onScanFinished(result => {
+      window.electronAPI.onScanFinished((result) => {
         updatePhysical(result.physical || {});
         updatePublicNetwork(result.publicNetwork);
-        for (const key of ['router', 'dnsIcmp', 'cdnIcmp']) updatePing(key, result[key] || { value: null, status: 'unavailable' });
-        const cdn = result.cdnIcmp || {}; const stats = cdn.statistics || {};
-        const jitter = stats.jitter; const jitterStatus = Number.isFinite(jitter) ? 'ok' : cdn.status;
-        el('card-jitter').classList.remove('scanning'); metricValue('val-jitter', jitter, 'ms', jitterStatus);
-        el('txt-jitter').textContent = Number.isFinite(jitter) ? 'Variação média entre RTTs ICMP válidos consecutivos para 1.1.1.1.' : 'Jitter indisponível: são necessários pelo menos dois RTTs válidos.';
-        const valid = (cdn.observations || []).filter(x => x.status === 'ok').map(x => x.value);
-        renderSparkline('spark-jitter', valid.slice(1).map((value, index) => Math.abs(value - valid[index])));
-        el('result-card').classList.remove('scanning'); metricValue('val-result', cdn.value, 'ms', cdn.status);
-        for (const [id, measurement] of [['gauge-dl-num', result.download], ['gauge-ul-num', result.upload]]) {
-          const available = Number.isFinite(measurement?.value);
-          el(id).textContent = available ? number(measurement.value) : statusText(measurement?.status);
-          el(id).classList.toggle('unavailable', !available);
-          el(id).nextElementSibling.hidden = !available;
-        }
-        el('val-packet-loss').textContent = Number.isFinite(stats.lossPercent) ? number(stats.lossPercent) + '%' : statusText(cdn.status);
-        el('val-packet-loss').className = 'detail-val';
+        for (const key of ["router", "dnsIcmp", "cdnIcmp"])
+          updatePing(
+            key,
+            result[key] || { value: null, status: "unavailable" },
+          );
+        const cdn = result.cdnIcmp || {};
+        const stats = cdn.statistics || {};
+        const jitter = stats.jitter;
+        const jitterStatus = Number.isFinite(jitter) ? "ok" : cdn.status;
+        el("card-jitter").classList.remove("scanning");
+        metricValue("val-jitter", jitter, "ms", jitterStatus);
+        el("txt-jitter").textContent = Number.isFinite(jitter)
+          ? "Variação média entre RTTs ICMP válidos consecutivos para 1.1.1.1."
+          : "Jitter indisponível: são necessários pelo menos dois RTTs válidos.";
+        const valid = (cdn.observations || [])
+          .filter((x) => x.status === "ok")
+          .map((x) => x.value);
+        renderSparkline(
+          "spark-jitter",
+          valid.slice(1).map((value, index) => Math.abs(value - valid[index])),
+        );
+        el("result-card").classList.remove("scanning");
+        renderGauges(result.download, result.upload);
+        el("val-packet-loss").textContent = Number.isFinite(stats.lossPercent)
+          ? number(stats.lossPercent) + "%"
+          : statusText(cdn.status);
+        el("val-packet-loss").className = "detail-val";
         const summary = diagnosticSummary.summarizeMeasurements(result);
-        el('val-grade').textContent = summary.status;
-        el('val-grade').className = 'detail-val';
-        const dns = result.dns; const https = result.https;
-        const missing = summary.status === 'Parcial' ? ` Não disponível: ${summary.missing.join(', ')}.` : '';
-        el('txt-result').textContent = `Consulta DNS (cloudflare.com): ${Number.isFinite(dns?.value) ? number(dns.value) + ' ms' : statusText(dns?.status)}. Requisição HTTPS (speed.cloudflare.com): ${Number.isFinite(https?.value) ? number(https.value) + ' ms' : statusText(https?.status)}.${missing}`;
-        el('btn-scan').disabled = false; el('btn-scan').textContent = 'Nova Varredura'; el('live-dot').classList.remove('live'); el('live-label').textContent = 'CONCLUÍDO'; el('btn-hint').textContent = 'Medições concluídas; confira disponibilidades.'; scanning = false;
-        showToast(result.error ? 'Varredura encerrada com falha.' : 'Varredura encerrada.');
+        el("val-grade").textContent = `Coleta: ${summary.status}`;
+        const dns = result.dns;
+        const https = result.https;
+        const missing =
+          summary.status === "Parcial"
+            ? ` Não disponível: ${summary.missing.join(", ")}.`
+            : "";
+        const conclusion = diagnosticSummary.connectionConclusion(result);
+        el("conclusion-title").textContent = conclusion.title;
+        el("txt-result").textContent = conclusion.support;
+        el("technical-dns").textContent =
+          `Consulta DNS de cloudflare.com: ${Number.isFinite(dns?.value) ? number(dns.value) + " ms" : statusText(dns?.status)}.`;
+        el("technical-https").textContent =
+          `Requisição HTTPS a speed.cloudflare.com: ${Number.isFinite(https?.value) ? number(https.value) + " ms" : statusText(https?.status)}.`;
+        el("technical-collection").textContent =
+          `Coleta: ${summary.status}.${missing}`;
+        el("btn-scan").disabled = false;
+        el("btn-scan").textContent = "Testar novamente";
+        el("live-dot").classList.remove("live");
+        el("live-label").textContent = "CONCLUÍDO";
+        scanning = false;
+        showToast(
+          result.error
+            ? "Varredura encerrada com falha."
+            : "Varredura encerrada.",
+        );
       });
     </script>
   </body>
